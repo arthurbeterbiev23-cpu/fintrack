@@ -1,0 +1,264 @@
+use laravel::prelude::*;
+use laravel::time::civil::Date;
+use laravel::view::View;
+use serde::Serialize;
+
+use crate::models::{Transaction, TransactionKind, User};
+use crate::services::{buku, format, waktu};
+
+#[laravel::query]
+pub struct Filter {
+    pub mode: Option<String>,
+    pub bulan: Option<i32>,
+    pub tahun: Option<i32>,
+    pub dari: Option<Date>,
+    pub sampai: Option<Date>,
+}
+
+pub struct Periode {
+    pub awal: Date,
+    pub akhir: Date,
+    pub label: String,
+    pub mode: String,
+}
+
+pub fn periode(filter: &Filter) -> Periode {
+    let mode = filter.mode.clone().unwrap_or_else(|| "bulan".to_owned());
+    let tahun = filter.tahun.unwrap_or_else(waktu::tahun_ini).clamp(2000, 2100);
+    let bulan = filter.bulan.unwrap_or_else(waktu::bulan_ini).clamp(1, 12);
+
+    match mode.as_str() {
+        "tahun" => Periode {
+            awal: laravel::time::civil::date(tahun as i16, 1, 1),
+            akhir: laravel::time::civil::date(tahun as i16, 12, 31),
+            label: format!("Tahun {tahun}"),
+            mode,
+        },
+        "rentang" => {
+            let awal = filter.dari.unwrap_or_else(|| waktu::awal_bulan(tahun, bulan));
+            let akhir = filter.sampai.unwrap_or_else(waktu::hari_ini);
+            let (awal, akhir) = if awal <= akhir { (awal, akhir) } else { (akhir, awal) };
+
+            Periode {
+                awal,
+                akhir,
+                label: format!(
+                    "{} – {}",
+                    waktu::tanggal_singkat(awal),
+                    waktu::tanggal_singkat(akhir)
+                ),
+                mode,
+            }
+        }
+        _ => Periode {
+            awal: waktu::awal_bulan(tahun, bulan),
+            akhir: waktu::akhir_bulan(tahun, bulan),
+            label: format!("{} {}", waktu::label_bulan(bulan), tahun),
+            mode: "bulan".to_owned(),
+        },
+    }
+}
+
+async fn transaksi_periode(user_id: u64, periode: &Periode) -> laravel::Result<Vec<Transaction>> {
+    Transaction::query()
+        .filter(
+            Transaction::user_id.eq(user_id)
+                & Transaction::active()
+                & Transaction::transaction_date.between(periode.awal, periode.akhir),
+        )
+        .with((
+            Transaction::category,
+            Transaction::source_wallet,
+            Transaction::destination_wallet,
+        ))
+        .order_by(Transaction::transaction_date)
+        .order_by(Transaction::id)
+        .get()
+        .await
+}
+
+#[derive(Serialize)]
+pub struct SeriBulanan {
+    pub label: Vec<String>,
+    pub masuk: Vec<i64>,
+    pub keluar: Vec<i64>,
+}
+
+#[derive(Serialize)]
+pub struct KategoriSeri {
+    pub label: Vec<String>,
+    pub nilai: Vec<i64>,
+}
+
+pub async fn index(
+    user: Authenticated<User>,
+    Query(filter): Query<Filter>,
+) -> laravel::Result<View> {
+    let periode = periode(&filter);
+    let transaksi = transaksi_periode(user.id, &periode).await?;
+
+    let total_masuk: i64 = transaksi
+        .iter()
+        .filter(|t| t.kind == TransactionKind::Income)
+        .map(|t| t.amount)
+        .sum();
+    let total_keluar: i64 = transaksi
+        .iter()
+        .filter(|t| t.kind == TransactionKind::Expense)
+        .map(|t| t.amount)
+        .sum();
+
+    let mut per_kategori: Vec<(String, i64)> = Vec::new();
+    for t in &transaksi {
+        if t.kind != TransactionKind::Expense {
+            continue;
+        }
+        let nama = t
+            .category
+            .as_ref()
+            .map(|k| k.name.clone())
+            .unwrap_or_else(|| "Tanpa kategori".to_owned());
+
+        if let Some(baris) = per_kategori.iter_mut().find(|(n, _)| *n == nama) {
+            baris.1 += t.amount;
+        } else {
+            per_kategori.push((nama, t.amount));
+        }
+    }
+    per_kategori.sort_by(|a, b| b.1.cmp(&a.1));
+
+    // Seri bulanan sepanjang periode (maksimal 24 bulan agar grafik tetap terbaca).
+    let mut seri = SeriBulanan {
+        label: Vec::new(),
+        masuk: Vec::new(),
+        keluar: Vec::new(),
+    };
+
+    let (tahun_awal, bulan_awal) = (i32::from(periode.awal.year()), i32::from(periode.awal.month()));
+    let (tahun_akhir, bulan_akhir) = (i32::from(periode.akhir.year()), i32::from(periode.akhir.month()));
+    let total_bulan = (tahun_akhir - tahun_awal) * 12 + (bulan_akhir - bulan_awal) + 1;
+
+    if total_bulan <= 24 {
+        for i in 0..total_bulan {
+            let (t, b) = buku::bulan_mundur(tahun_akhir, bulan_akhir, total_bulan - 1 - i);
+            let trx = buku::transaksi_bulan(user.id, t, b).await?;
+            let r = buku::ringkasan(&trx);
+            seri.label.push(format!("{} {}", waktu::label_bulan(b), t));
+            seri.masuk.push(r.total_masuk);
+            seri.keluar.push(r.total_keluar);
+        }
+    } else {
+        seri.label.push(waktu::tanggal_singkat(periode.awal));
+        seri.masuk.push(total_masuk);
+        seri.keluar.push(total_keluar);
+    }
+
+    let aplikasi = Kurva {
+        label: seri.label.clone(),
+        nilai: {
+            let mut kumulatif = 0;
+            seri.masuk
+                .iter()
+                .zip(seri.keluar.iter())
+                .map(|(masuk, keluar)| {
+                    kumulatif += masuk - keluar;
+                    kumulatif
+                })
+                .collect()
+        },
+    };
+
+    let kategori_seri = KategoriSeri {
+        label: per_kategori.iter().map(|(nama, _)| nama.clone()).collect(),
+        nilai: per_kategori.iter().map(|(_, nilai)| *nilai).collect(),
+    };
+
+    let anggaran = buku::anggaran_bulan(user.id, tahun_akhir, bulan_akhir).await?;
+
+    Ok(view(
+        "laporan.index",
+        data! {
+            halaman => "laporan",
+            pengguna => &*user,
+            periode_label => periode.label,
+            mode => periode.mode,
+            bulan => filter.bulan.unwrap_or_else(waktu::bulan_ini),
+            tahun => filter.tahun.unwrap_or_else(waktu::tahun_ini),
+            dari => filter.dari.map(waktu::tanggal_iso).unwrap_or_default(),
+            sampai => filter.sampai.map(waktu::tanggal_iso).unwrap_or_default(),
+            total_masuk,
+            total_keluar,
+            selisih => total_masuk - total_keluar,
+            jumlah_transaksi => transaksi.len(),
+            per_kategori,
+            seri,
+            kategori_seri,
+            aplikasi,
+            anggaran,
+        },
+    ))
+}
+
+#[derive(Serialize)]
+pub struct Kurva {
+    pub label: Vec<String>,
+    pub nilai: Vec<i64>,
+}
+
+fn sel_aman(nilai: &str) -> String {
+    // Cegah formula injection di Excel: sel yang diawali =, +, -, @ diberi awalan kutip.
+    let bersih = nilai.replace('"', "\"\"");
+    if bersih.starts_with('=') || bersih.starts_with('+') || bersih.starts_with('-') || bersih.starts_with('@') {
+        format!("'{bersih}")
+    } else {
+        bersih
+    }
+}
+
+pub async fn ekspor(
+    user: Authenticated<User>,
+    Query(filter): Query<Filter>,
+) -> laravel::Result<Response> {
+    let periode = periode(&filter);
+    let transaksi = transaksi_periode(user.id, &periode).await?;
+
+    let mut csv = String::from("\u{feff}Tanggal,Jenis,Nama,Kategori,Dompet Asal,Dompet Tujuan,Nominal,Catatan\n");
+
+    for t in &transaksi {
+        let jenis = match t.kind {
+            TransactionKind::Income => "Pemasukan",
+            TransactionKind::Expense => "Pengeluaran",
+            TransactionKind::Transfer => "Transfer",
+        };
+        let kategori = t.category.as_ref().map(|k| k.name.clone()).unwrap_or_default();
+        let asal = t.source_wallet.as_ref().map(|w| w.name.clone()).unwrap_or_default();
+        let tujuan = t.destination_wallet.as_ref().map(|w| w.name.clone()).unwrap_or_default();
+        let catatan = t.note.clone().unwrap_or_default();
+
+        csv.push_str(&format!(
+            "{},{},{},{},{},{},{},{}\n",
+            t.transaction_date,
+            jenis,
+            sel_aman(&t.name),
+            sel_aman(&kategori),
+            sel_aman(&asal),
+            sel_aman(&tujuan),
+            t.amount,
+            sel_aman(&catatan)
+        ));
+    }
+
+    let nama_file = format!("fintrack-{}.csv", periode.awal);
+
+    Ok(Response::new(csv)
+        .with_header("content-type", "text/csv; charset=utf-8")
+        .with_header(
+            "content-disposition",
+            format!("attachment; filename=\"{nama_file}\""),
+        ))
+}
+
+/// Ringkasan untuk teks pratinjau (dipakai test/dukungan).
+pub fn ringkas(nilai: i64) -> String {
+    format::rupiah(nilai)
+}

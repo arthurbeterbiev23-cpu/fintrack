@@ -1,0 +1,131 @@
+{% extends "layouts.app" %}
+{% import "components" as ui %}
+
+{% block judul %}Anggaran{% endblock %}
+{% block judul_header %}Anggaran{% endblock %}
+
+{% block konten %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h2 class="text-lg font-semibold tracking-tight">Anggaran {{ bulan_label }} {{ tahun }}</h2>
+        <p class="mt-1 text-sm text-muted">Anggaran adalah rencana bulanan. Sisa anggaran tidak dibawa ke bulan berikutnya.</p>
+    </div>
+    <form method="GET" action="{{ route("anggaran::index") }}">
+        <select name="bulan" class="input h-9 w-32 py-1.5" onchange="this.form.submit()">
+            {% for b in range(1, 13) %}<option value="{{ b }}" {{ "selected" if b == bulan }}>{{ b }}</option>{% endfor %}
+        </select>
+        <select name="tahun" class="input h-9 w-24 py-1.5" onchange="this.form.submit()">
+            {% for t in range(tahun - 2, tahun + 2) %}<option value="{{ t }}" {{ "selected" if t == tahun }}>{{ t }}</option>{% endfor %}
+        </select>
+    </form>
+</div>
+
+{% if errors %}
+    <div class="alert-danger mt-4">
+        {% for field, messages in errors|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}
+    </div>
+{% endif %}
+
+{% for b in anggaran %}
+    {% if b.status == "lewat" %}
+        <div class="alert-danger mt-4">Anggaran {{ b.label }} sudah melewati batas: terpakai {{ b.realisasi|rupiah }} dari {{ b.anggaran|rupiah }}.</div>
+    {% elif b.status == "peringatan" %}
+        <div class="alert-warning mt-4">Anggaran {{ b.label }} sudah mencapai {{ b.persen }}% dari {{ b.anggaran|rupiah }}.</div>
+    {% endif %}
+{% endfor %}
+
+<div class="mt-5 grid gap-4 lg:grid-cols-3">
+    <div class="card lg:col-span-2">
+        <div class="border-b border-line px-5 py-3">
+            <h3 class="text-sm font-semibold">Realisasi</h3>
+        </div>
+        <div class="divide-y divide-line">
+            {% for b in anggaran %}
+                <div class="px-5 py-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <p class="text-sm font-medium">{{ b.label }}</p>
+                        <p class="text-sm text-muted"><span class="font-medium text-ink">{{ b.realisasi|rupiah }}</span> / {{ b.anggaran|rupiah }}</p>
+                    </div>
+                    <div class="mt-2 flex items-center gap-3">
+                        {{ ui.progres(b.persen, "bg-danger" if b.status == "lewat" else ("bg-warning" if b.status == "peringatan" else "bg-forest")) }}
+                        <span class="w-10 text-right text-xs text-muted">{{ b.persen }}%</span>
+                    </div>
+                    <p class="mt-1 text-xs text-muted">Sisa {{ b.sisa|rupiah }}{% if b.status == "lewat" %} · sudah melewati anggaran{% elif b.status == "peringatan" %} · sudah 80% atau lebih{% endif %}</p>
+                </div>
+            {% else %}
+                {{ ui.kosong("Belum ada anggaran", "Isi nominal di formulir sebelah kanan.") }}
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="card-pad">
+        <h3 class="text-sm font-semibold">Ubah nominal</h3>
+        <form method="POST" action="{{ route("anggaran::update", bulan=bulan, tahun=tahun) }}" class="mt-3 space-y-3">
+            {{ csrf_field() }}
+            <input type="hidden" name="_method" value="PUT">
+            {% for grup in grup %}
+                {% set nilai = 0 %}
+                {% for b in anggaran %}{% if b.grup == grup %}{% set nilai = b.anggaran %}{% endif %}{% endfor %}
+                <div>
+                    <label class="label" for="g-{{ grup }}">{{ label_grup[loop.index0] }}</label>
+                    <input class="input" id="g-{{ grup }}" name="{{ grup }}" type="number" min="0" step="1" value="{{ nilai }}">
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary w-full">Simpan anggaran</button>
+        </form>
+        <p class="mt-3 text-xs text-muted">Nominal 0 berarti kelompok itu tidak dianggarkan bulan ini.</p>
+    </div>
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="card-pad">
+        <h3 class="text-sm font-semibold">Kategori pengeluaran</h3>
+        <ul class="mt-3 divide-y divide-line">
+            {% for k in kategori_pengeluaran %}
+                <li class="flex items-center justify-between gap-3 py-2">
+                    <div>
+                        <p class="text-sm">{{ k.name }}</p>
+                        <p class="text-xs text-muted">{{ k.budget_group if k.budget_group else "Tanpa kelompok" }}</p>
+                    </div>
+                    <form method="POST" action="{{ route("anggaran::arsip_kategori", k.id) }}" onsubmit="return confirm('Arsipkan kategori ini? Riwayat transaksi tetap tersimpan.');">
+                        {{ csrf_field() }}
+                        <button class="btn btn-secondary btn-sm" type="submit">Arsipkan</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <div class="card-pad">
+        <h3 class="text-sm font-semibold">Tambah kategori</h3>
+        <form method="POST" action="{{ route("anggaran::store_kategori") }}" class="mt-3 space-y-3">
+            {{ csrf_field() }}
+            <div>
+                <label class="label" for="name">Nama kategori</label>
+                <input class="input" id="name" name="name" required maxlength="100" placeholder="Contoh: Kopi">
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2">
+                <div>
+                    <label class="label" for="kind">Jenis</label>
+                    <select class="input" id="kind" name="kind" required>
+                        <option value="expense">Pengeluaran</option>
+                        <option value="income">Pemasukan</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="label" for="budget_group">Kelompok anggaran</label>
+                    <select class="input" id="budget_group" name="budget_group">
+                        <option value="">Tanpa kelompok</option>
+                        <option value="rokok">Rokok</option>
+                        <option value="jajan">Jajan</option>
+                        <option value="kumpul_kelompok">Kumpul kelompok</option>
+                        <option value="dana_cadangan">Dana cadangan</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-full">Tambah kategori</button>
+        </form>
+        <p class="mt-3 text-xs text-muted">Kategori yang sudah dipakai transaksi tidak dihapus, hanya diarsipkan.</p>
+    </div>
+</div>
+{% endblock %}

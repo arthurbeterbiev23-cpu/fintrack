@@ -1,0 +1,124 @@
+{% extends "layouts.app" %}
+{% import "components" as ui %}
+
+{% block judul %}Laporan{% endblock %}
+{% block judul_header %}Laporan{% endblock %}
+
+{% block konten %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h2 class="text-lg font-semibold tracking-tight">Laporan {{ periode_label }}</h2>
+        <p class="mt-1 text-sm text-muted">{{ jumlah_transaksi }} transaksi dalam periode ini.</p>
+    </div>
+    <a class="btn btn-secondary btn-sm" href="{{ route("laporan::ekspor", mode=mode, bulan=bulan, tahun=tahun, dari=dari, sampai=sampai) }}">{{ "Unduh CSV" }}</a>
+</div>
+
+<form method="GET" action="{{ route("laporan::index") }}" class="card-pad mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end">
+    <div>
+        <label class="label" for="mode">Periode</label>
+        <select class="input" id="mode" name="mode">
+            <option value="bulan" {{ "selected" if mode == "bulan" }}>Bulanan</option>
+            <option value="tahun" {{ "selected" if mode == "tahun" }}>Tahunan</option>
+            <option value="rentang" {{ "selected" if mode == "rentang" }}>Rentang tanggal</option>
+        </select>
+    </div>
+    <div>
+        <label class="label" for="bulan">Bulan</label>
+        <select class="input" id="bulan" name="bulan">
+            {% for b in range(1, 13) %}<option value="{{ b }}" {{ "selected" if b == bulan }}>{{ b }}</option>{% endfor %}
+        </select>
+    </div>
+    <div>
+        <label class="label" for="tahun">Tahun</label>
+        <select class="input" id="tahun" name="tahun">
+            {% for t in range(tahun - 2, tahun + 2) %}<option value="{{ t }}" {{ "selected" if t == tahun }}>{{ t }}</option>{% endfor %}
+        </select>
+    </div>
+    <div><label class="label" for="dari">Dari</label><input class="input" id="dari" name="dari" type="date" value="{{ dari }}"></div>
+    <div><label class="label" for="sampai">Sampai</label><input class="input" id="sampai" name="sampai" type="date" value="{{ sampai }}"></div>
+    <button class="btn btn-secondary" type="submit">Terapkan</button>
+</form>
+
+<div class="mt-4 grid gap-3 sm:grid-cols-3">
+    <div class="card-pad"><p class="text-xs uppercase tracking-wider text-muted">Pemasukan</p><p class="mt-2 text-xl font-semibold text-positive">{{ total_masuk|rupiah }}</p></div>
+    <div class="card-pad"><p class="text-xs uppercase tracking-wider text-muted">Pengeluaran</p><p class="mt-2 text-xl font-semibold text-danger">{{ total_keluar|rupiah }}</p></div>
+    <div class="card-pad"><p class="text-xs uppercase tracking-wider text-muted">Selisih</p><p class="mt-2 text-xl font-semibold {{ 'text-positive' if selisih >= 0 else 'text-danger' }}">{{ selisih|rupiah }}</p></div>
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="card-pad">
+        <h3 class="text-sm font-semibold">Arus bulanan</h3>
+        <div class="mt-3 h-60"><canvas id="grafikArus"></canvas></div>
+    </div>
+    <div class="card-pad">
+        <h3 class="text-sm font-semibold">Pengeluaran per kategori</h3>
+        <div class="mt-3 h-60">
+            {% if kategori_seri.label|length > 0 %}<canvas id="grafikKategori"></canvas>{% else %}<p class="flex h-full items-center justify-center text-sm text-muted">Belum ada pengeluaran pada periode ini.</p>{% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="card-pad">
+        <h3 class="text-sm font-semibold">Arus kas kumulatif</h3>
+        <p class="mt-1 text-xs text-muted">Pemasukan dikurangi pengeluaran, dijumlah berjalan.</p>
+        <div class="mt-3 h-56"><canvas id="grafikKumulatif"></canvas></div>
+    </div>
+    <div class="card">
+        <div class="border-b border-line px-5 py-3"><h3 class="text-sm font-semibold">Anggaran vs realisasi ({{ bulan }} / {{ tahun }})</h3></div>
+        <div class="divide-y divide-line">
+            {% for b in anggaran %}
+                <div class="px-5 py-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-sm">{{ b.label }}</span>
+                        <span class="text-sm text-muted">{{ b.realisasi|rupiah }} / {{ b.anggaran|rupiah }}</span>
+                    </div>
+                    <div class="mt-2 flex items-center gap-3">
+                        {{ ui.progres(b.persen, "bg-danger" if b.status == "lewat" else ("bg-warning" if b.status == "peringatan" else "bg-forest")) }}
+                        <span class="w-10 text-right text-xs text-muted">{{ b.persen }}%</span>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4 overflow-x-auto">
+    <div class="border-b border-line px-5 py-3"><h3 class="text-sm font-semibold">Pengeluaran per kategori</h3></div>
+    <table class="w-full min-w-[420px]">
+        <thead class="border-b border-line bg-canvas/50"><tr><th class="th">Kategori</th><th class="th text-right">Total</th><th class="th text-right">Porsi</th></tr></thead>
+        <tbody class="divide-y divide-line">
+            {% for nama, nilai in per_kategori %}
+                <tr>
+                    <td class="td">{{ nama }}</td>
+                    <td class="td uang font-medium">{{ nilai|rupiah }}</td>
+                    <td class="td uang text-muted">{{ ((nilai * 100 / total_keluar) if total_keluar > 0 else 0)|round(0) }}%</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="3">{{ ui.kosong("Belum ada data", "Tidak ada pengeluaran pada periode ini.") }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const seri = {{ seri|js }};
+    const kategori = {{ kategori_seri|js }};
+    const kumulatif = {{ aplikasi|js }};
+    const rp = (n) => "Rp" + new Intl.NumberFormat("id-ID").format(n);
+
+    const arus = document.getElementById("grafikArus");
+    if (arus) new Chart(arus, { type: "bar", data: { labels: seri.label, datasets: [
+        { label: "Masuk", data: seri.masuk, backgroundColor: "#2E7D4F", borderRadius: 4 },
+        { label: "Keluar", data: seri.keluar, backgroundColor: "#A94442", borderRadius: 4 },
+    ]}, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: (c) => c.dataset.label + ": " + rp(c.raw) } } }, scales: { y: { beginAtZero: true, ticks: { callback: rp } } } } });
+
+    const elK = document.getElementById("grafikKategori");
+    if (elK) new Chart(elK, { type: "doughnut", data: { labels: kategori.label, datasets: [{ data: kategori.nilai, backgroundColor: ["#1F3D2E", "#2E7D4F", "#B7791F", "#A94442", "#6B6B63", "#8FA98F", "#C9B77A", "#7D5A43"], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: "62%", plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 11 } } }, tooltip: { callbacks: { label: (c) => c.label + ": " + rp(c.raw) } } } } });
+
+    const elKu = document.getElementById("grafikKumulatif");
+    if (elKu) new Chart(elKu, { type: "line", data: { labels: kumulatif.label, datasets: [{ label: "Arus kas", data: kumulatif.nilai, borderColor: "#1F3D2E", backgroundColor: "rgba(31,61,46,0.10)", fill: true, tension: 0.25, pointRadius: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => rp(c.raw) } } }, scales: { y: { ticks: { callback: rp } } } } });
+});
+</script>
+{% endblock %}

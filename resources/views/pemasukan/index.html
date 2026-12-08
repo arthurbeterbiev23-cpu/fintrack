@@ -1,0 +1,68 @@
+{% extends "layouts.app" %}
+{% import "components" as ui %}
+
+{% block judul %}Pemasukan{% endblock %}
+{% block judul_header %}Pemasukan{% endblock %}
+
+{% block konten %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h2 class="text-lg font-semibold tracking-tight">Pemasukan {{ bulan_label }} {{ tahun }}</h2>
+        <p class="mt-1 text-sm text-muted">Total masuk {{ total|rupiah }}.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+        <form method="GET" action="{{ route("pemasukan::index") }}">
+            <select name="bulan" class="input h-9 w-32 py-1.5" onchange="this.form.submit()">
+                {% for b in range(1, 13) %}
+                    <option value="{{ b }}" {{ "selected" if b == bulan }}>{{ b }}</option>
+                {% endfor %}
+            </select>
+            <select name="tahun" class="input h-9 w-24 py-1.5" onchange="this.form.submit()">
+                {% for t in range(tahun - 2, tahun + 2) %}<option value="{{ t }}" {{ "selected" if t == tahun }}>{{ t }}</option>{% endfor %}
+            </select>
+        </form>
+        <a class="btn btn-primary btn-sm" href="{{ route("pemasukan::create") }}">+ Tambah pemasukan</a>
+    </div>
+</div>
+
+<div class="card mt-5 overflow-x-auto">
+    <table class="w-full min-w-[640px]">
+        <thead class="border-b border-line bg-canvas/50">
+            <tr>
+                <th class="th">Tanggal</th>
+                <th class="th">Nama</th>
+                <th class="th">Kategori</th>
+                <th class="th">Dompet</th>
+                <th class="th text-right">Nominal</th>
+                <th class="th text-right">Aksi</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-line">
+            {% for t in transaksi %}
+                <tr>
+                    <td class="td whitespace-nowrap text-muted">{{ t.transaction_date|tanggal_indo }}</td>
+                    <td class="td">
+                        <p class="font-medium">{{ t.name }}</p>
+                        {% if t.note %}<p class="text-xs text-muted">{{ t.note }}</p>{% endif %}
+                    </td>
+                    <td class="td text-muted">{{ t.category.name if t.category else "-" }}</td>
+                    <td class="td text-muted">{{ t.destination_wallet.name if t.destination_wallet else "-" }}</td>
+                    <td class="td uang font-medium text-positive">{{ t.amount|rupiah }}</td>
+                    <td class="td">
+                        <div class="flex justify-end gap-2">
+                            <a class="btn btn-secondary btn-sm" href="{{ route("pemasukan::edit", t.id) }}">Ubah</a>
+                            <form method="POST" action="{{ route("pemasukan::destroy", t.id) }}" onsubmit="return confirm('Hapus pemasukan ini?');">
+                                {{ csrf_field() }}
+                                <input type="hidden" name="_method" value="DELETE">
+                                <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6">{{ ui.kosong("Belum ada pemasukan", "Catat uang saku atau pemasukan lain bulan ini.") }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

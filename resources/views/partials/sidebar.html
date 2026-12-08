@@ -1,0 +1,40 @@
+{% set h = halaman|default("") %}
+<nav class="flex h-full flex-col gap-1 px-3 py-4">
+    <a href="{{ route("dashboard::index") }}" class="mb-5 flex items-center gap-2.5 px-2">
+        <span class="flex h-9 w-9 items-center justify-center rounded-card bg-forest text-sm font-semibold text-white">FT</span>
+        <span class="text-base font-semibold tracking-tight text-ink">FinTrack</span>
+    </a>
+
+    {% set menu = [
+        ("dashboard", "dashboard", "Dashboard"),
+        ("pemasukan", "masuk", "Pemasukan"),
+        ("pengeluaran", "keluar", "Pengeluaran"),
+        ("anggaran", "anggaran", "Anggaran"),
+        ("kegiatan", "kelompok", "Kegiatan kelompok"),
+        ("tabungan", "tabungan", "Tabungan"),
+        ("investasi", "investasi", "Investasi"),
+        ("laporan", "laporan", "Laporan"),
+    ] %}
+
+    {% import "components" as ui %}
+
+    {% for kunci, ikon_nama, label in menu %}
+        <a href="{{ route(kunci ~ "::index") }}"
+           class="flex items-center gap-3 rounded-input px-3 py-2 text-sm {{ 'bg-forest/8 font-medium text-forest' if h == kunci else 'text-muted hover:bg-canvas hover:text-ink' }}">
+            {{ ui.ikon(ikon_nama, "h-[18px] w-[18px]") }}
+            <span>{{ label }}</span>
+        </a>
+    {% endfor %}
+
+    <div class="my-3 border-t border-line"></div>
+
+    <a href="{{ route("pengaturan::index") }}"
+       class="flex items-center gap-3 rounded-input px-3 py-2 text-sm {{ 'bg-forest/8 font-medium text-forest' if h == 'pengaturan' else 'text-muted hover:bg-canvas hover:text-ink' }}">
+        {{ ui.ikon("pengaturan", "h-[18px] w-[18px]") }}
+        <span>Pengaturan</span>
+    </a>
+
+    <div class="mt-auto px-2 pt-6">
+        <p class="text-[11px] leading-relaxed text-muted/70">Data keuangan tersimpan di database lokal. Backup lewat phpMyAdmin.</p>
+    </div>
+</nav>

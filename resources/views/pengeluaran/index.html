@@ -1,0 +1,123 @@
+{% extends "layouts.app" %}
+{% import "components" as ui %}
+
+{% block judul %}Pengeluaran{% endblock %}
+{% block judul_header %}Pengeluaran{% endblock %}
+
+{% block konten %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h2 class="text-lg font-semibold tracking-tight">Pengeluaran {{ bulan_label }} {{ tahun }}</h2>
+        <p class="mt-1 text-sm text-muted">{{ transaksi.total }} transaksi tercatat pada filter ini.</p>
+    </div>
+    <a class="btn btn-primary btn-sm" href="{{ route("pengeluaran::create") }}">+ Tambah pengeluaran</a>
+</div>
+
+<div class="mt-4 grid gap-4 sm:grid-cols-2">
+    <div class="card-pad">
+        <p class="text-xs font-medium uppercase tracking-wider text-muted">Rata-rata jajan per hari</p>
+        <p class="mt-2 text-xl font-semibold {{ 'text-danger' if rata_jajan > target_jajan else 'text-positive' }}">{{ rata_jajan|rupiah }}</p>
+        <p class="mt-1 text-xs text-muted">Target {{ target_jajan|rupiah }} per hari. Dihitung dari total jajan dibagi hari berjalan bulan ini.</p>
+    </div>
+    <div class="card-pad">
+        <div class="flex items-baseline justify-between">
+            <p class="text-xs font-medium uppercase tracking-wider text-muted">Pengeluaran rokok 6 bulan</p>
+            <a class="text-xs link" href="{{ route("pengeluaran::create") }}">Catat rokok</a>
+        </div>
+        <div class="mt-2 h-24"><canvas id="grafikRokok"></canvas></div>
+    </div>
+</div>
+
+<form method="GET" action="{{ route("pengeluaran::index") }}" class="card-pad mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+    <div class="flex-1">
+        <label class="label" for="q">Cari nama transaksi</label>
+        <input class="input" id="q" name="q" value="{{ q }}" placeholder="Contoh: rokok, jajan, bensin">
+    </div>
+    <div>
+        <label class="label" for="kategori">Kategori</label>
+        <select class="input" id="kategori" name="kategori">
+            <option value="">Semua kategori</option>
+            {% for k in kategori %}
+                <option value="{{ k.id }}" {{ "selected" if kategori_terpilih == k.id }}>{{ k.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label class="label" for="bulan">Bulan</label>
+        <select class="input" id="bulan" name="bulan">
+            {% for b in range(1, 13) %}<option value="{{ b }}" {{ "selected" if b == bulan }}>{{ b }}</option>{% endfor %}
+        </select>
+    </div>
+    <div>
+        <label class="label" for="tahun">Tahun</label>
+        <select class="input" id="tahun" name="tahun">
+            {% for t in range(tahun - 2, tahun + 2) %}<option value="{{ t }}" {{ "selected" if t == tahun }}>{{ t }}</option>{% endfor %}
+        </select>
+    </div>
+    <button class="btn btn-secondary" type="submit">Terapkan</button>
+</form>
+
+<div class="card mt-4 overflow-x-auto">
+    <table class="w-full min-w-[760px]">
+        <thead class="border-b border-line bg-canvas/50">
+            <tr>
+                <th class="th">Tanggal</th>
+                <th class="th">Nama</th>
+                <th class="th">Kategori</th>
+                <th class="th">Dompet</th>
+                <th class="th">Kegiatan</th>
+                <th class="th text-right">Nominal</th>
+                <th class="th text-right">Aksi</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-line">
+            {% for t in transaksi.data %}
+                <tr>
+                    <td class="td whitespace-nowrap text-muted">{{ t.transaction_date|tanggal_indo }}</td>
+                    <td class="td">
+                        <p class="font-medium">{{ t.name }}</p>
+                        {% if t.note %}<p class="text-xs text-muted">{{ t.note }}</p>{% endif %}
+                    </td>
+                    <td class="td text-muted">{{ t.category.name if t.category else "-" }}</td>
+                    <td class="td text-muted">{{ t.source_wallet.name if t.source_wallet else "-" }}</td>
+                    <td class="td text-muted">{{ t.group_event.name if t.group_event else "-" }}</td>
+                    <td class="td uang font-medium text-danger">{{ t.amount|rupiah }}</td>
+                    <td class="td">
+                        <div class="flex justify-end gap-2">
+                            <a class="btn btn-secondary btn-sm" href="{{ route("pengeluaran::edit", t.id) }}">Ubah</a>
+                            <form method="POST" action="{{ route("pengeluaran::destroy", t.id) }}" onsubmit="return confirm('Hapus pengeluaran ini?');">
+                                {{ csrf_field() }}
+                                <input type="hidden" name="_method" value="DELETE">
+                                <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7">{{ ui.kosong("Tidak ada pengeluaran", "Belum ada transaksi yang cocok dengan filter ini.") }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {{ ui.paginasi(transaksi) }}
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const rokok = {{ rokok|js }};
+    const el = document.getElementById("grafikRokok");
+    if (!el) return;
+    new Chart(el, {
+        type: "line",
+        data: {
+            labels: rokok.map((r) => r[0]),
+            datasets: [{ label: "Rokok", data: rokok.map((r) => r[1]), borderColor: "#A94442", backgroundColor: "rgba(169,68,66,0.12)", fill: true, tension: 0.3, pointRadius: 2 }],
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => "Rp" + new Intl.NumberFormat("id-ID").format(ctx.raw) } } },
+            scales: { y: { beginAtZero: true, ticks: { display: false } }, x: { grid: { display: false }, ticks: { font: { size: 9 } } } },
+        },
+    });
+});
+</script>
+{% endblock %}

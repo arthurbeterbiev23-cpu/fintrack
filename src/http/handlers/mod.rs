@@ -1,1 +1,12 @@
+pub mod anggaran;
+pub mod auth;
+pub mod dashboard;
+pub mod dukungan;
+pub mod investasi;
+pub mod kegiatan;
+pub mod laporan;
+pub mod pemasukan;
+pub mod pengaturan;
+pub mod pengeluaran;
+pub mod tabungan;
 pub mod welcome;

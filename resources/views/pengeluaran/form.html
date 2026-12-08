@@ -1,0 +1,129 @@
+{% extends "layouts.app" %}
+
+{% block judul %}{{ "Ubah pengeluaran" if transaksi else "Tambah pengeluaran" }}{% endblock %}
+{% block judul_header %}{{ "Ubah pengeluaran" if transaksi else "Tambah pengeluaran" }}{% endblock %}
+
+{% block konten %}
+{% set t = transaksi %}
+<div class="mx-auto max-w-2xl">
+    <a href="{{ route("pengeluaran::index") }}" class="text-sm text-muted hover:text-ink">← Kembali</a>
+    <h2 class="mt-2 text-lg font-semibold tracking-tight">{{ "Ubah pengeluaran" if t else "Tambah pengeluaran" }}</h2>
+
+    {% if errors %}
+        <div class="alert-danger mt-4">
+            {% for field, messages in errors|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="card-pad mt-4"
+         x-data='{
+            kategori: "{{ t.category_id if t else "" }}",
+            bungkus: 1,
+            harga: {{ harga_rokok }},
+            event: "{{ t.group_event_id if t and t.group_event_id else "" }}",
+            nominal: {{ t.amount if t else 0 }},
+            sisaEvent: {{ events|js }},
+            get rokok() { const k = document.getElementById("category_id"); return k && k.options[k.selectedIndex] && k.options[k.selectedIndex].text === "Rokok"; },
+            get total() { return this.rokok ? (Number(this.bungkus)||0) * (Number(this.harga)||0) : (Number(this.nominal)||0); },
+            get sisa() { const e = this.sisaEvent.find((x) => String(x.id) === String(this.event)); return e ? e.sisa : null; },
+            get dariDana() { return this.sisa === null ? 0 : Math.min(this.sisa, this.total); },
+            get dariSaku() { return this.sisa === null ? 0 : Math.max(0, this.total - this.sisa); }
+         }'>
+        <form method="POST" action="{{ route("pengeluaran::update", t.id) if t else route("pengeluaran::store") }}" class="space-y-4">
+            {{ csrf_field() }}
+            {% if t %}<input type="hidden" name="_method" value="PUT">{% endif %}
+
+            <div>
+                <label class="label" for="name">Nama pengeluaran</label>
+                <input class="input" id="name" name="name" required maxlength="255" value="{{ old("name", t.name if t else "") }}" placeholder="Contoh: Rokok 1 bungkus">
+                {% if error("name") %}<p class="error">{{ error("name") }}</p>{% endif %}
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="label" for="category_id">Kategori</label>
+                    <select class="input" id="category_id" name="category_id" required x-model="kategori" @change="rokok && (nominal = total)">
+                        <option value="">Pilih kategori</option>
+                        {% for k in kategori %}
+                            {% set terpilih = (t.category_id if t else none) %}
+                            <option value="{{ k.id }}" {{ "selected" if terpilih == k.id }}>{{ k.name }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if error("category_id") %}<p class="error">{{ error("category_id") }}</p>{% endif %}
+                </div>
+                <div>
+                    <label class="label" for="source_wallet_id">Dompet sumber</label>
+                    <select class="input" id="source_wallet_id" name="source_wallet_id" required>
+                        <option value="">Pilih dompet</option>
+                        {% for d in dompet %}
+                            {% set terpilih = (t.source_wallet_id if t else none) %}
+                            <option value="{{ d.id }}" {{ "selected" if terpilih == d.id }}>{{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if error("source_wallet_id") %}<p class="error">{{ error("source_wallet_id") }}</p>{% endif %}
+                </div>
+            </div>
+
+            <div class="rounded-input border border-line bg-canvas/50 p-3 text-sm" x-show="rokok" x-cloak>
+                <p class="font-medium">Khusus rokok</p>
+                <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                    <div>
+                        <label class="label" for="bungkus">Jumlah bungkus</label>
+                        <input class="input" id="bungkus" name="bungkus" type="number" min="1" step="1" x-model="bungkus" value="1">
+                    </div>
+                    <div>
+                        <label class="label" for="harga_bungkus">Harga per bungkus (Rp)</label>
+                        <input class="input" id="harga_bungkus" name="harga_bungkus" type="number" min="0" step="1" x-model="harga" value="{{ harga_rokok }}">
+                    </div>
+                </div>
+                <p class="mt-2 text-muted">Total otomatis: <span class="font-medium text-ink" x-text="'Rp' + new Intl.NumberFormat('id-ID').format(total)"></span></p>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="label" for="amount">Nominal (Rp)</label>
+                    <input class="input" id="amount" name="amount" type="number" min="1" step="1" required x-model="nominal" :readonly="rokok">
+                    {% if error("amount") %}<p class="error">{{ error("amount") }}</p>{% endif %}
+                </div>
+                <div>
+                    <label class="label" for="transaction_date">Tanggal</label>
+                    <input class="input" id="transaction_date" name="transaction_date" type="date" required value="{{ old("transaction_date", t.transaction_date if t else hari_ini) }}">
+                    {% if error("transaction_date") %}<p class="error">{{ error("transaction_date") }}</p>{% endif %}
+                </div>
+            </div>
+
+            <div>
+                <label class="label" for="group_event_id">Kegiatan kelompok (opsional)</label>
+                <select class="input" id="group_event_id" name="group_event_id" x-model="event">
+                    <option value="">Bukan pengeluaran kegiatan</option>
+                    {% for e in events %}
+                        {% set terpilih = (t.group_event_id if t and t.group_event_id else none) %}
+                        <option value="{{ e.id }}" {{ "selected" if terpilih == e.id }}>{{ e.nama }} — sisa {{ e.sisa|rupiah }}</option>
+                    {% endfor %}
+                </select>
+                <p class="mt-1 text-xs text-muted">Bila dipilih, pengeluaran dibayar dari Dana Kelompok. Kekurangannya otomatis dipecah ke Uang Saku.</p>
+            </div>
+
+            <div class="rounded-input border border-line bg-canvas/50 p-3 text-sm" x-show="event !== '' && total > 0" x-cloak>
+                <p class="font-medium">Pratinjau pemecahan</p>
+                <p class="mt-1 text-muted" x-show="dariSaku === 0">Seluruh <span class="font-medium text-ink" x-text="'Rp' + new Intl.NumberFormat('id-ID').format(total)"></span> dibayar dari Dana Kelompok.</p>
+                <p class="mt-1 text-muted" x-show="dariSaku > 0">
+                    <span class="font-medium text-ink" x-text="'Rp' + new Intl.NumberFormat('id-ID').format(dariDana)"></span> dari Dana Kelompok,
+                    <span class="font-medium text-ink" x-text="'Rp' + new Intl.NumberFormat('id-ID').format(dariSaku)"></span> dari Uang Saku.
+                </p>
+            </div>
+
+            <div>
+                <label class="label" for="note">Catatan (opsional)</label>
+                <textarea class="input" id="note" name="note" rows="3" maxlength="500">{{ old("note", t.note if t and t.note else "") }}</textarea>
+                {% if error("note") %}<p class="error">{{ error("note") }}</p>{% endif %}
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <a class="btn btn-secondary" href="{{ route("pengeluaran::index") }}">Batal</a>
+                <button class="btn btn-primary" type="submit">{{ "Simpan perubahan" if t else "Simpan pengeluaran" }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

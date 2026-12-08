@@ -1,0 +1,8 @@
+{% extends "layouts.auth" %}
+{% block judul %}403{% endblock %}
+{% block konten %}
+<p class="text-xs font-semibold uppercase tracking-widest text-muted">403</p>
+<h1 class="mt-2 text-xl font-semibold tracking-tight">Akses ditolak</h1>
+<p class="mt-2 text-sm text-muted">{{ message }} Kamu tidak punya izin membuka halaman ini.</p>
+<div class="mt-5"><a href="/dashboard" class="btn btn-primary">Ke dashboard</a></div>
+{% endblock %}

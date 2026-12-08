@@ -1,0 +1,98 @@
+{% extends "layouts.app" %}
+
+{% block judul %}{{ "Ubah pemasukan" if transaksi else "Tambah pemasukan" }}{% endblock %}
+{% block judul_header %}{{ "Ubah pemasukan" if transaksi else "Tambah pemasukan" }}{% endblock %}
+
+{% block konten %}
+{% set t = transaksi %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    // Prefill dari tautan pengingat uang saku (nama, nominal, kategori, dompet).
+    const q = new URLSearchParams(window.location.search);
+    const isi = (id, nilai) => {
+        const el = document.getElementById(id);
+        if (el && nilai && !el.value) el.value = nilai;
+    };
+    isi("name", q.get("nama"));
+    isi("amount", q.get("nominal"));
+    const pilih = (id, teks) => {
+        const el = document.getElementById(id);
+        if (!el || !teks || el.value) return;
+        const opsi = [...el.options].find((o) => o.text.trim() === teks);
+        if (opsi) el.value = opsi.value;
+    };
+    pilih("category_id", q.get("kategori"));
+    pilih("destination_wallet_id", q.get("dompet"));
+});
+</script>
+<div class="mx-auto max-w-2xl">
+    <a href="{{ route("pemasukan::index") }}" class="text-sm text-muted hover:text-ink">← Kembali</a>
+    <h2 class="mt-2 text-lg font-semibold tracking-tight">{{ "Ubah pemasukan" if t else "Tambah pemasukan" }}</h2>
+
+    {% if errors %}
+        <div class="alert-danger mt-4">
+            {% for field, messages in errors|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="POST" action="{{ route("pemasukan::update", t.id) if t else route("pemasukan::store") }}" class="card-pad mt-4 space-y-4">
+        {{ csrf_field() }}
+        {% if t %}<input type="hidden" name="_method" value="PUT">{% endif %}
+
+        <div>
+            <label class="label" for="name">Nama pemasukan</label>
+            <input class="input" id="name" name="name" required maxlength="255" value="{{ old("name", t.name if t else "") }}" placeholder="Contoh: Uang saku Desember">
+            {% if error("name") %}<p class="error">{{ error("name") }}</p>{% endif %}
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+                <label class="label" for="category_id">Kategori</label>
+                <select class="input" id="category_id" name="category_id" required>
+                    <option value="">Pilih kategori</option>
+                    {% for k in kategori %}
+                        {% set terpilih = (t.category_id if t else none) %}
+                        <option value="{{ k.id }}" {{ "selected" if terpilih == k.id }}>{{ k.name }}</option>
+                    {% endfor %}
+                </select>
+                {% if error("category_id") %}<p class="error">{{ error("category_id") }}</p>{% endif %}
+            </div>
+            <div>
+                <label class="label" for="destination_wallet_id">Dompet tujuan</label>
+                <select class="input" id="destination_wallet_id" name="destination_wallet_id" required>
+                    <option value="">Pilih dompet</option>
+                    {% for d in dompet %}
+                        {% set terpilih = (t.destination_wallet_id if t else none) %}
+                        <option value="{{ d.id }}" {{ "selected" if terpilih == d.id }}>{{ d.name }}</option>
+                    {% endfor %}
+                </select>
+                {% if error("destination_wallet_id") %}<p class="error">{{ error("destination_wallet_id") }}</p>{% endif %}
+            </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+                <label class="label" for="amount">Nominal (Rp)</label>
+                <input class="input" id="amount" name="amount" type="number" min="1" step="1" required value="{{ old("amount", t.amount if t else "") }}" placeholder="400000">
+                {% if error("amount") %}<p class="error">{{ error("amount") }}</p>{% endif %}
+            </div>
+            <div>
+                <label class="label" for="transaction_date">Tanggal</label>
+                <input class="input" id="transaction_date" name="transaction_date" type="date" required value="{{ old("transaction_date", t.transaction_date if t else hari_ini) }}">
+                {% if error("transaction_date") %}<p class="error">{{ error("transaction_date") }}</p>{% endif %}
+            </div>
+        </div>
+
+        <div>
+            <label class="label" for="note">Catatan (opsional)</label>
+            <textarea class="input" id="note" name="note" rows="3" maxlength="500" placeholder="Keterangan singkat">{{ old("note", t.note if t and t.note else "") }}</textarea>
+            {% if error("note") %}<p class="error">{{ error("note") }}</p>{% endif %}
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+            <a class="btn btn-secondary" href="{{ route("pemasukan::index") }}">Batal</a>
+            <button class="btn btn-primary" type="submit">{{ "Simpan perubahan" if t else "Simpan pemasukan" }}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

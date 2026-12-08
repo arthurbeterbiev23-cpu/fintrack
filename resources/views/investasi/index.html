@@ -1,0 +1,133 @@
+{% extends "layouts.app" %}
+{% import "components" as ui %}
+
+{% block judul %}Investasi{% endblock %}
+{% block judul_header %}Investasi{% endblock %}
+
+{% block konten %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h2 class="text-lg font-semibold tracking-tight">Investasi reksadana</h2>
+        <p class="mt-1 text-sm text-muted">Pencatatan dan simulasi. Tidak ada data NAB atau return palsu; nilai terkini diisi manual.</p>
+    </div>
+    <div class="card-pad py-3">
+        <p class="text-xs uppercase tracking-wider text-muted">Saldo dompet Investasi</p>
+        <p class="text-xl font-semibold">{{ saldo_investasi|rupiah }}</p>
+    </div>
+</div>
+
+<div class="alert-warning mt-4">Reksadana memiliki risiko. Hasil investasi tidak dijamin, dan nilai bisa turun. Aplikasi ini tidak menyarankan produk tertentu.</div>
+
+{% if tahap_dua %}
+<div class="alert-success mt-4">Dana darurat sudah tercapai. Tahap 2 disarankan: Rp25.000 per bulan ke RDPU dan Rp25.000 per bulan ke tambahan tabungan. Keputusan tetap di tanganmu.</div>
+{% endif %}
+
+{% if errors %}
+    <div class="alert-danger mt-4">{% for field, messages in errors|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}</div>
+{% endif %}
+
+<div class="mt-4 grid gap-3 sm:grid-cols-3">
+    <div class="card-pad"><p class="text-xs uppercase tracking-wider text-muted">Total modal</p><p class="mt-2 text-xl font-semibold">{{ total_modal|rupiah }}</p></div>
+    <div class="card-pad"><p class="text-xs uppercase tracking-wider text-muted">Nilai terkini</p><p class="mt-2 text-xl font-semibold">{{ total_nilai|rupiah }}</p></div>
+    <div class="card-pad"><p class="text-xs uppercase tracking-wider text-muted">Untung / rugi</p><p class="mt-2 text-xl font-semibold {{ 'text-positive' if total_nilai >= total_modal else 'text-danger' }}">{{ (total_nilai - total_modal)|rupiah }}</p></div>
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-3">
+    <div class="card lg:col-span-2">
+        <div class="border-b border-line px-5 py-3"><h3 class="text-sm font-semibold">Produk</h3></div>
+        <div class="divide-y divide-line">
+            {% for b in daftar %}
+                <div class="px-5 py-4">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <p class="text-sm font-medium">{{ b.investment.name }}</p>
+                            <p class="text-xs text-muted">{{ b.investment.manager }} · {{ b.investment.investment_type }}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm font-medium">{{ b.modal|rupiah }} modal</p>
+                            {% if b.nilai is not none %}
+                                <p class="text-xs {{ 'text-positive' if b.untung >= 0 else 'text-danger' }}">
+                                    Nilai {{ b.nilai|rupiah }} · {{ "+" if b.untung >= 0 else "" }}{{ b.untung|rupiah }}{% if b.persen is not none %} ({{ b.persen }}%){% endif %}
+                                </p>
+                            {% else %}
+                                <p class="text-xs text-muted">Nilai terkini belum diisi</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mt-3 flex flex-wrap items-end gap-3">
+                        <form method="POST" action="{{ route("investasi::update_nilai", b.investment.id) }}" class="flex items-end gap-2">
+                            {{ csrf_field() }}
+                            <input type="hidden" name="_method" value="PUT">
+                            <div><label class="label text-xs">Nilai terkini (Rp)</label><input class="input h-8 w-36 py-1" name="current_value" type="number" min="0" step="1" value="{{ b.nilai if b.nilai is not none else b.modal }}" required></div>
+                            <button class="btn btn-secondary btn-sm" type="submit">Simpan nilai</button>
+                        </form>
+                    </div>
+                </div>
+            {% else %}
+                {{ ui.kosong("Belum ada produk", "Tambahkan produk reksadana yang kamu beli secara manual.") }}
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="flex flex-col gap-4">
+        <div class="card-pad">
+            <h3 class="text-sm font-semibold">Tambah produk</h3>
+            <form method="POST" action="{{ route("investasi::store_produk") }}" class="mt-3 space-y-3">
+                {{ csrf_field() }}
+                <div><label class="label" for="name">Nama produk</label><input class="input" id="name" name="name" required maxlength="255" placeholder="Contoh: Dana Kas"></div>
+                <div><label class="label" for="manager">Manajer investasi</label><input class="input" id="manager" name="manager" required maxlength="255" placeholder="Contoh: Dana Indonesia"></div>
+                <div>
+                    <label class="label" for="investment_type">Jenis</label>
+                    <select class="input" id="investment_type" name="investment_type" required>
+                        <option value="RDPU">RDPU (pasar uang)</option>
+                        <option value="RDPT">RDPT (pendapatan tetap)</option>
+                        <option value="RDS">RDS (saham)</option>
+                        <option value="Lainnya">Lainnya</option>
+                    </select>
+                </div>
+                <div><label class="label" for="current_value">Nilai terkini (opsional)</label><input class="input" id="current_value" name="current_value" type="number" min="0" step="1"></div>
+                <button class="btn btn-primary w-full" type="submit">Tambah produk</button>
+            </form>
+        </div>
+
+        <div class="card-pad">
+            <h3 class="text-sm font-semibold">Catat pembelian</h3>
+            <form method="POST" action="{{ route("investasi::beli") }}" class="mt-3 space-y-3">
+                {{ csrf_field() }}
+                <div>
+                    <label class="label" for="investment_id">Produk</label>
+                    <select class="input" id="investment_id" name="investment_id" required>
+                        {% for b in daftar %}<option value="{{ b.investment.id }}">{{ b.investment.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div><label class="label" for="amount">Nominal (Rp)</label><input class="input" id="amount" name="amount" type="number" min="1" step="1" required value="25000"></div>
+                <div><label class="label" for="purchase_date">Tanggal</label><input class="input" id="purchase_date" name="purchase_date" type="date" required value="{{ hari_ini }}"></div>
+                <button class="btn btn-primary w-full" type="submit">Beli (transfer ke Investasi)</button>
+                <p class="text-xs text-muted">Pembelian mengurangi Uang Saku dan menambah modal investasi; bukan pengeluaran.</p>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4 overflow-x-auto">
+    <div class="border-b border-line px-5 py-3"><h3 class="text-sm font-semibold">Riwayat pembelian</h3></div>
+    <table class="w-full min-w-[520px]">
+        <thead class="border-b border-line bg-canvas/50">
+            <tr><th class="th">Tanggal</th><th class="th">Produk</th><th class="th">Keterangan</th><th class="th text-right">Nominal</th></tr>
+        </thead>
+        <tbody class="divide-y divide-line">
+            {% for r in riwayat %}
+                <tr>
+                    <td class="td whitespace-nowrap text-muted">{{ r.purchase_date|tanggal_indo }}</td>
+                    <td class="td">{{ r.investment.name if r.investment else "-" }}</td>
+                    <td class="td text-muted">Pembelian reksadana</td>
+                    <td class="td uang font-medium">{{ r.amount|rupiah }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4">{{ ui.kosong("Belum ada pembelian", "Pembelian pertama akan muncul di sini.") }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

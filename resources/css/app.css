@@ -1,14 +1,100 @@
 @import 'tailwindcss';
 
 @source '../js';
+@source '../views';
 
 @source not '../../src';
 @source not '../../storage';
 @source not '../../target';
 
 @theme {
+    /* Token desain FinTrack (A6). */
+    --color-forest: #1f3d2e;
+    --color-forest-hover: #2d5a43;
+    --color-canvas: #faf8f3;
+    --color-surface: #ffffff;
+    --color-line: #e5e2da;
+    --color-ink: #1c1c1a;
+    --color-muted: #6b6b63;
+    --color-positive: #2e7d4f;
+    --color-warning: #b7791f;
+    --color-danger: #a94442;
+
+    --radius-input: 6px;
+    --radius-card: 8px;
+
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+        'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+        Arial, sans-serif;
+}
+
+@layer base {
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Nominal uang selalu rata kanan agar mudah dibandingkan. */
+    .uang {
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        white-space: nowrap;
+    }
+}
+
+@layer components {
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-input px-4 py-2 text-sm font-medium transition-colors;
+    }
+    .btn-primary {
+        @apply bg-forest text-white hover:bg-forest-hover;
+    }
+    .btn-secondary {
+        @apply border border-line bg-surface text-ink hover:bg-canvas;
+    }
+    .btn-danger {
+        @apply border border-danger/30 text-danger hover:bg-danger/5;
+    }
+    .btn-sm {
+        @apply px-3 py-1.5 text-xs;
+    }
+    .input {
+        @apply w-full rounded-input border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/15;
+    }
+    .label {
+        @apply mb-1 block text-sm font-medium text-ink;
+    }
+    .card {
+        @apply rounded-card border border-line bg-surface;
+    }
+    .card-pad {
+        @apply rounded-card border border-line bg-surface p-5;
+    }
+    .th {
+        @apply px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted;
+    }
+    .td {
+        @apply px-4 py-3 text-sm align-top;
+    }
+    .error {
+        @apply mt-1 text-xs text-danger;
+    }
+    .badge {
+        @apply inline-flex items-center rounded-full border border-line px-2 py-0.5 text-xs text-muted;
+    }
+    .alert-danger {
+        @apply rounded-input border border-danger/25 bg-danger/5 px-4 py-3 text-sm text-danger;
+    }
+    .alert-warning {
+        @apply rounded-input border border-warning/25 bg-warning/5 px-4 py-3 text-sm text-warning;
+    }
+    .alert-success {
+        @apply rounded-input border border-positive/25 bg-positive/5 px-4 py-3 text-sm text-positive;
+    }
+    .link {
+        @apply font-medium text-forest underline-offset-2 hover:underline;
+    }
 }

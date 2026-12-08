@@ -1,0 +1,234 @@
+{% extends "layouts.app" %}
+{% import "components" as ui %}
+
+{% block judul %}Dashboard{% endblock %}
+{% block judul_header %}Dashboard{% endblock %}
+
+{% block konten %}
+{% set label_kind = {"income": "Pemasukan", "expense": "Pengeluaran", "transfer": "Transfer"} %}
+{% set label_dompet = {"uang_saku": "Uang Saku", "dana_kelompok": "Dana Kelompok", "tabungan": "Tabungan", "investasi": "Investasi"} %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <p class="text-sm text-muted">Halo, {{ pengguna.name }}. Ringkasan {{ bulan_label }} {{ tahun }}.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+        <form method="GET" action="{{ route("dashboard::index") }}" class="flex items-center gap-2">
+            <select name="bulan" class="input h-9 w-32 py-1.5" onchange="this.form.submit()">
+                {% for b in range(1, 13) %}
+                    <option value="{{ b }}" {{ "selected" if b == bulan }}>{{ ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"][b - 1] }}</option>
+                {% endfor %}
+            </select>
+            <select name="tahun" class="input h-9 w-24 py-1.5" onchange="this.form.submit()">
+                {% for t in range(tahun - 2, tahun + 2) %}
+                    <option value="{{ t }}" {{ "selected" if t == tahun }}>{{ t }}</option>
+                {% endfor %}
+            </select>
+        </form>
+        <a class="btn btn-secondary btn-sm" href="{{ route("pemasukan::create") }}">+ Pemasukan</a>
+        <a class="btn btn-primary btn-sm" href="{{ route("pengeluaran::create") }}">+ Pengeluaran</a>
+    </div>
+</div>
+
+{% if perlu_uang_saku %}
+<div class="alert-warning mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <p>Uang saku {{ bulan_label }} {{ tahun }} belum dicatat. Kalau uangnya sudah masuk, tambahkan sekarang.</p>
+    <a class="btn btn-secondary btn-sm shrink-0" href="/pemasukan/create?nama=Uang%20saku%20{{ bulan_label }}&nominal=400000&kategori=Uang%20saku%20bulanan&dompet=Uang%20Saku">Catat uang saku Rp400.000</a>
+</div>
+{% endif %}
+
+{% if dekat_akhir_bulan and sisa_anggaran > 0 %}
+<div class="alert-warning mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <p>Akhir bulan: total sisa anggaran {{ sisa_anggaran|rupiah }}{% if sisa_dana_cadangan > 0 %}, termasuk Dana cadangan {{ sisa_dana_cadangan|rupiah }}{% endif %}. Sisa anggaran tidak otomatis terbawa.</p>
+    <a class="btn btn-secondary btn-sm shrink-0" href="{{ route("tabungan::index") }}">Pindahkan ke tabungan</a>
+</div>
+{% endif %}
+
+<div class="mt-5 grid gap-4 sm:grid-cols-3">
+    <div class="card-pad">
+        <p class="text-xs font-medium uppercase tracking-wider text-muted">Uang masuk bulan ini</p>
+        <p class="mt-2 text-2xl font-semibold text-positive">{{ ringkasan.total_masuk|rupiah }}</p>
+    </div>
+    <div class="card-pad">
+        <p class="text-xs font-medium uppercase tracking-wider text-muted">Pengeluaran bulan ini</p>
+        <p class="mt-2 text-2xl font-semibold text-danger">{{ ringkasan.total_keluar|rupiah }}</p>
+    </div>
+    <div class="card-pad">
+        <p class="text-xs font-medium uppercase tracking-wider text-muted">Selisih bulan ini</p>
+        <p class="mt-2 text-2xl font-semibold {{ 'text-positive' if ringkasan.selisih >= 0 else 'text-danger' }}">{{ ringkasan.selisih|rupiah }}</p>
+    </div>
+</div>
+
+<div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    {% for d in saldo %}
+        <div class="card-pad">
+            <div class="flex items-center justify-between">
+                <p class="text-sm font-medium">{{ d.nama }}</p>
+                <span class="badge">{{ label_dompet[d.kind] }}</span>
+            </div>
+            <p class="mt-3 text-xl font-semibold {{ 'text-danger' if d.saldo < 0 }}">{{ d.saldo|rupiah }}</p>
+        </div>
+    {% endfor %}
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-3">
+    <div class="card lg:col-span-2">
+        <div class="flex items-center justify-between border-b border-line px-5 py-3">
+            <h2 class="text-sm font-semibold">Status anggaran {{ bulan_label }}</h2>
+            <a href="{{ route("anggaran::index", bulan=bulan, tahun=tahun) }}" class="text-xs text-muted hover:text-ink">Ubah anggaran</a>
+        </div>
+        <div class="divide-y divide-line">
+            {% for b in anggaran %}
+                <div class="px-5 py-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <p class="text-sm font-medium">{{ b.label }}</p>
+                        <p class="text-sm text-muted"><span class="font-medium text-ink">{{ b.realisasi|rupiah }}</span> / {{ b.anggaran|rupiah }}</p>
+                    </div>
+                    <div class="mt-2 flex items-center gap-3">
+                        {{ ui.progres(b.persen, "bg-danger" if b.status == "lewat" else ("bg-warning" if b.status == "peringatan" else "bg-forest")) }}
+                        <span class="w-10 text-right text-xs text-muted">{{ b.persen }}%</span>
+                    </div>
+                    {% if b.status != "aman" %}
+                        <p class="mt-1 text-xs {{ 'text-danger' if b.status == 'lewat' else 'text-warning' }}">
+                            {{ "Sudah melewati anggaran." if b.status == "lewat" else "Hampir mencapai batas anggaran." }}
+                        </p>
+                    {% endif %}
+                </div>
+            {% else %}
+                {{ ui.kosong("Belum ada anggaran", "Buka halaman Anggaran untuk mengatur nominal bulan ini.") }}
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="flex flex-col gap-4">
+        <div class="card-pad">
+            <p class="text-xs font-medium uppercase tracking-wider text-muted">Dana darurat</p>
+            {% if progres %}
+                <p class="mt-2 text-lg font-semibold">{{ progres.terkumpul|rupiah }} <span class="text-sm font-normal text-muted">/ {{ progres.target|rupiah }}</span></p>
+                <div class="mt-3">{{ ui.progres(progres.persen) }}</div>
+                <p class="mt-2 text-xs text-muted">{{ progres.persen }}% tercapai{% if progres.estimasi_bulan > 0 %} · sekitar {{ progres.estimasi_bulan }} bulan lagi{% endif %}</p>
+            {% else %}
+                <p class="mt-2 text-sm text-muted">Belum ada target tabungan.</p>
+            {% endif %}
+            <a href="{{ route("tabungan::index") }}" class="mt-3 inline-block text-xs link">Buka tabungan</a>
+        </div>
+
+        <div class="card-pad">
+            <p class="text-xs font-medium uppercase tracking-wider text-muted">Modal investasi</p>
+            <p class="mt-2 text-lg font-semibold">{{ modal|rupiah }}</p>
+            <a href="{{ route("investasi::index") }}" class="mt-3 inline-block text-xs link">Buka investasi</a>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="card-pad">
+        <h2 class="text-sm font-semibold">Pemasukan vs pengeluaran</h2>
+        <p class="mt-1 text-xs text-muted">Enam bulan terakhir.</p>
+        <div class="mt-3 h-56"><canvas id="grafikArus"></canvas></div>
+    </div>
+    <div class="card-pad">
+        <h2 class="text-sm font-semibold">Pengeluaran per kategori</h2>
+        <p class="mt-1 text-xs text-muted">{{ bulan_label }} {{ tahun }}.</p>
+        <div class="mt-3 h-56">
+            {% if kategori.label|length > 0 %}<canvas id="grafikKategori"></canvas>{% else %}<p class="flex h-full items-center justify-center text-sm text-muted">Belum ada pengeluaran bulan ini.</p>{% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-3">
+    <div class="card lg:col-span-2">
+        <div class="flex items-center justify-between border-b border-line px-5 py-3">
+            <h2 class="text-sm font-semibold">Riwayat terakhir</h2>
+            <a href="{{ route("pengeluaran::index") }}" class="text-xs text-muted hover:text-ink">Lihat semua</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[520px]">
+                <thead class="border-b border-line bg-canvas/50">
+                    <tr>
+                        <th class="th">Tanggal</th>
+                        <th class="th">Transaksi</th>
+                        <th class="th">Kategori</th>
+                        <th class="th text-right">Nominal</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-line">
+                    {% for t in transaksi %}
+                        <tr>
+                            <td class="td whitespace-nowrap text-muted">{{ t.transaction_date|tanggal_indo }}</td>
+                            <td class="td">
+                                <p class="font-medium">{{ t.name }}</p>
+                                <p class="text-xs text-muted">{{ label_kind[t.kind] }}{% if t.source_wallet %} · {{ label_dompet[t.source_wallet.kind] }}{% endif %}{% if t.destination_wallet %} · {{ label_dompet[t.destination_wallet.kind] }}{% endif %}</p>
+                            </td>
+                            <td class="td text-muted">{{ t.category.name if t.category else "-" }}</td>
+                            <td class="td uang {{ 'text-positive' if t.kind == 'income' else ('text-danger' if t.kind == 'expense' else 'text-muted') }}">
+                                {{ ("+" if t.kind == "income" else ("-" if t.kind == "expense" else "")) }}{{ t.amount|rupiah }}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="4">{{ ui.kosong("Belum ada transaksi", "Mulai catat pemasukan atau pengeluaran pertama.") }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="border-b border-line px-5 py-3">
+            <h2 class="text-sm font-semibold">Dana kelompok terpakai</h2>
+            <p class="mt-0.5 text-xs text-muted">{{ bulan_label }} {{ tahun }}, per kategori.</p>
+        </div>
+        <div class="divide-y divide-line">
+            {% for nama, nominal in dana_kelompok %}
+                <div class="flex items-center justify-between px-5 py-3">
+                    <span class="text-sm">{{ nama }}</span>
+                    <span class="text-sm font-medium">{{ nominal|rupiah }}</span>
+                </div>
+            {% else %}
+                <p class="px-5 py-6 text-sm text-muted">Belum ada pemakaian Dana Kelompok bulan ini.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const seri = {{ seri|js }};
+    const kategori = {{ kategori|js }};
+    const formatRupiah = (nilai) => "Rp" + new Intl.NumberFormat("id-ID").format(nilai);
+
+    const arus = document.getElementById("grafikArus");
+    if (arus) {
+        new Chart(arus, {
+            type: "bar",
+            data: {
+                labels: seri.label,
+                datasets: [
+                    { label: "Masuk", data: seri.masuk, backgroundColor: "#2E7D4F", borderRadius: 4 },
+                    { label: "Keluar", data: seri.keluar, backgroundColor: "#A94442", borderRadius: 4 },
+                ],
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: (ctx) => ctx.dataset.label + ": " + formatRupiah(ctx.raw) } } },
+                scales: { y: { beginAtZero: true, ticks: { callback: (v) => "Rp" + new Intl.NumberFormat("id-ID").format(v) } } },
+            },
+        });
+    }
+
+    const elKategori = document.getElementById("grafikKategori");
+    if (elKategori) {
+        new Chart(elKategori, {
+            type: "doughnut",
+            data: {
+                labels: kategori.label,
+                datasets: [{ data: kategori.nilai, backgroundColor: ["#1F3D2E", "#2E7D4F", "#B7791F", "#A94442", "#6B6B63", "#8FA98F", "#C9B77A", "#7D5A43"], borderWidth: 0 }],
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false, cutout: "62%",
+                plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 11 } } }, tooltip: { callbacks: { label: (ctx) => ctx.label + ": " + formatRupiah(ctx.raw) } } },
+            },
+        });
+    }
+});
+</script>
+{% endblock %}

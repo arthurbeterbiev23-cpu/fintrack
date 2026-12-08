@@ -1,0 +1,67 @@
+{% extends "layouts.app" %}
+{% import "components" as ui %}
+
+{% block judul %}{{ event.name }}{% endblock %}
+{% block judul_header %}Detail kegiatan{% endblock %}
+
+{% block konten %}
+<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <a href="{{ route("kegiatan::index") }}" class="text-sm text-muted hover:text-ink">← Kegiatan kelompok</a>
+        <h2 class="mt-1 text-lg font-semibold tracking-tight">{{ event.name }}</h2>
+        <p class="mt-1 text-sm text-muted">{{ event.event_date|tanggal_indo }} · {{ "Selesai" if event.status == "completed" else "Direncanakan" }}</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        {% if event.status != "completed" %}
+            <form method="POST" action="{{ route("kegiatan::selesai", event.id) }}">
+                {{ csrf_field() }}
+                <button class="btn btn-secondary btn-sm" type="submit">Tandai selesai</button>
+            </form>
+        {% endif %}
+        <a class="btn btn-primary btn-sm" href="{{ route("pengeluaran::create") }}">Catat pengeluaran kegiatan</a>
+    </div>
+</div>
+
+<div class="mt-4 grid gap-3 sm:grid-cols-3">
+    <div class="card-pad"><p class="text-xs uppercase tracking-wider text-muted">Uang diterima</p><p class="mt-2 text-xl font-semibold text-positive">{{ diterima|rupiah }}</p></div>
+    <div class="card-pad"><p class="text-xs uppercase tracking-wider text-muted">Terpakai (Dana Kelompok)</p><p class="mt-2 text-xl font-semibold text-danger">{{ terpakai|rupiah }}</p></div>
+    <div class="card-pad"><p class="text-xs uppercase tracking-wider text-muted">Sisa kegiatan</p><p class="mt-2 text-xl font-semibold">{{ sisa|rupiah }}</p></div>
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-3">
+    <div class="card lg:col-span-2 overflow-x-auto">
+        <div class="border-b border-line px-5 py-3"><h3 class="text-sm font-semibold">Transaksi kegiatan</h3></div>
+        <table class="w-full min-w-[520px]">
+            <thead class="border-b border-line bg-canvas/50">
+                <tr><th class="th">Tanggal</th><th class="th">Nama</th><th class="th">Dompet</th><th class="th text-right">Nominal</th></tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+                {% for t in transaksi %}
+                    <tr>
+                        <td class="td whitespace-nowrap text-muted">{{ t.transaction_date|tanggal_indo }}</td>
+                        <td class="td">{{ t.name }}</td>
+                        <td class="td text-muted">{{ t.source_wallet.name if t.source_wallet else (t.destination_wallet.name if t.destination_wallet else "-") }}</td>
+                        <td class="td uang {{ 'text-positive' if t.kind == 'income' else 'text-danger' }}">{{ t.amount|rupiah }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4">{{ ui.kosong("Belum ada transaksi", "Uang diterima dan pengeluaran kegiatan akan tampil di sini.") }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card-pad">
+        <h3 class="text-sm font-semibold">Pindahkan sisa ke Uang Saku</h3>
+        <p class="mt-1 text-xs text-muted">Maksimal {{ sisa|rupiah }}. Pemindahan dicatat sebagai transfer, bukan pengeluaran.</p>
+        <form method="POST" action="{{ route("kegiatan::pindah_sisa", event.id) }}" class="mt-3 space-y-3">
+            {{ csrf_field() }}
+            <div>
+                <label class="label" for="amount">Nominal (Rp)</label>
+                <input class="input" id="amount" name="amount" type="number" min="1" step="1" value="{{ sisa if sisa > 0 else 0 }}" required>
+            </div>
+            <button type="submit" class="btn btn-secondary w-full" {{ "disabled" if sisa <= 0 }}>Pindahkan</button>
+        </form>
+        <p class="mt-3 text-xs text-muted">Kalau dibiarkan, sisa tetap di dompet Dana Kelompok.</p>
+    </div>
+</div>
+{% endblock %}

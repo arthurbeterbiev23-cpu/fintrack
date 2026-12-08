@@ -10,8 +10,10 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.big_integer("amount");
             table.date("transaction_date");
             table.foreign_id("category_id").nullable().constrained();
-            table.foreign_id("source_wallet_id").nullable().constrained();
-            table.foreign_id("destination_wallet_id").nullable().constrained();
+            table.foreign_id("source_wallet_id").nullable().references("wallets");
+            table.foreign_id("destination_wallet_id")
+                .nullable()
+                .references("wallets");
             table.foreign_id("group_event_id").nullable().constrained();
             table.text("note").nullable();
             table.soft_deletes();

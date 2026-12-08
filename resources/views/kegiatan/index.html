@@ -1,0 +1,81 @@
+{% extends "layouts.app" %}
+{% import "components" as ui %}
+
+{% block judul %}Kegiatan kelompok{% endblock %}
+{% block judul_header %}Kegiatan kelompok{% endblock %}
+
+{% block konten %}
+{% set label_status = {"planned": "Direncanakan", "completed": "Selesai"} %}
+
+<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h2 class="text-lg font-semibold tracking-tight">Kegiatan kelompok</h2>
+        <p class="mt-1 text-sm text-muted">Uang tambahan dan pengeluaran dihitung dari transaksi yang tertaut, bukan dari kolom terpisah.</p>
+    </div>
+</div>
+
+<div class="mt-5 grid gap-4 lg:grid-cols-3">
+    <div class="card lg:col-span-2 overflow-x-auto">
+        <table class="w-full min-w-[560px]">
+            <thead class="border-b border-line bg-canvas/50">
+                <tr>
+                    <th class="th">Tanggal</th>
+                    <th class="th">Kegiatan</th>
+                    <th class="th">Diterima</th>
+                    <th class="th">Terpakai</th>
+                    <th class="th">Sisa</th>
+                    <th class="th">Status</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+                {% for e in daftar %}
+                    <tr>
+                        <td class="td whitespace-nowrap text-muted">{{ e.tanggal|tanggal_indo }}</td>
+                        <td class="td">
+                            <a class="font-medium hover:underline" href="{{ route("kegiatan::show", e.id) }}">{{ e.nama }}</a>
+                            {% if e.catatan %}<p class="text-xs text-muted">{{ e.catatan }}</p>{% endif %}
+                        </td>
+                        <td class="td uang text-positive">{{ e.diterima|rupiah }}</td>
+                        <td class="td uang text-danger">{{ e.terpakai|rupiah }}</td>
+                        <td class="td uang font-medium">{{ e.sisa|rupiah }}</td>
+                        <td class="td"><span class="badge">{{ label_status[e.status] }}</span></td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6">{{ ui.kosong("Belum ada kegiatan", "Buat kegiatan kumpul kelompok pertama.") }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card-pad">
+        <h3 class="text-sm font-semibold">Kegiatan baru</h3>
+        <form method="POST" action="{{ route("kegiatan::store") }}" class="mt-3 space-y-3">
+            {{ csrf_field() }}
+            <div>
+                <label class="label" for="name">Nama kegiatan</label>
+                <input class="input" id="name" name="name" required maxlength="255" placeholder="Contoh: Kumpul Desember">
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2">
+                <div>
+                    <label class="label" for="event_date">Tanggal</label>
+                    <input class="input" id="event_date" name="event_date" type="date" required value="{{ hari_ini }}">
+                </div>
+                <div>
+                    <label class="label" for="budget_amount">Anggaran (Rp)</label>
+                    <input class="input" id="budget_amount" name="budget_amount" type="number" min="0" step="1" required value="50000">
+                </div>
+            </div>
+            <div>
+                <label class="label" for="uang_diterima">Uang diterima (Rp)</label>
+                <input class="input" id="uang_diterima" name="uang_diterima" type="number" min="0" step="1" value="50000">
+                <p class="mt-1 text-xs text-muted">Dicatat sebagai pemasukan ke dompet Dana Kelompok dan tertaut ke kegiatan ini.</p>
+            </div>
+            <div>
+                <label class="label" for="notes">Catatan (opsional)</label>
+                <textarea class="input" id="notes" name="notes" rows="2" maxlength="500"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary w-full">Buat kegiatan</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

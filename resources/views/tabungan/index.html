@@ -1,0 +1,138 @@
+{% extends "layouts.app" %}
+{% import "components" as ui %}
+
+{% block judul %}Tabungan{% endblock %}
+{% block judul_header %}Tabungan{% endblock %}
+
+{% block konten %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h2 class="text-lg font-semibold tracking-tight">Tabungan</h2>
+        <p class="mt-1 text-sm text-muted">Setoran dan penarikan adalah transfer antar dompet, bukan pengeluaran.</p>
+    </div>
+    <div class="card-pad py-3">
+        <p class="text-xs uppercase tracking-wider text-muted">Saldo dompet Tabungan</p>
+        <p class="text-xl font-semibold">{{ saldo_tabungan|rupiah }}</p>
+    </div>
+</div>
+
+{% if errors %}
+    <div class="alert-danger mt-4">{% for field, messages in errors|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}</div>
+{% endif %}
+
+<div class="mt-5 grid gap-4 lg:grid-cols-3">
+    <div class="card-pad lg:col-span-2">
+        {% if progres %}
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                    <p class="text-xs uppercase tracking-wider text-muted">Target aktif · {{ progres.nama }}</p>
+                    <p class="mt-1 text-2xl font-semibold">{{ progres.terkumpul|rupiah }} <span class="text-sm font-normal text-muted">/ {{ progres.target|rupiah }}</span></p>
+                </div>
+                <span class="badge">{{ progres.persen }}%</span>
+            </div>
+            <div class="mt-3">{{ ui.progres(progres.persen) }}</div>
+            <p class="mt-2 text-sm text-muted">
+                Rata-rata setoran {{ progres.setoran_rata_rata|rupiah }} per bulan sejak setoran pertama.
+                {% if progres.estimasi_bulan > 0 %}Perkiraan tercapai sekitar {{ progres.estimasi_bulan }} bulan lagi bila ritme ini berlanjut.{% else %}Belum bisa memperkirakan waktu tercapai.{% endif %}
+            </p>
+        {% else %}
+            {{ ui.kosong("Belum ada target", "Buat target pertama, misalnya Dana darurat Rp400.000.") }}
+        {% endif %}
+    </div>
+
+    <div class="card-pad">
+        <h3 class="text-sm font-semibold">Target baru</h3>
+        <form method="POST" action="{{ route("tabungan::store_target") }}" class="mt-3 space-y-3">
+            {{ csrf_field() }}
+            <div><label class="label" for="name">Nama target</label><input class="input" id="name" name="name" required maxlength="255" placeholder="Dana darurat"></div>
+            <div><label class="label" for="target_amount">Target (Rp)</label><input class="input" id="target_amount" name="target_amount" type="number" min="1" step="1" required value="400000"></div>
+            <button class="btn btn-primary w-full" type="submit">Buat target</button>
+        </form>
+    </div>
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="card-pad">
+        <h3 class="text-sm font-semibold">Setor ke tabungan</h3>
+        <form method="POST" action="{{ route("tabungan::deposit") }}" class="mt-3 space-y-3">
+            {{ csrf_field() }}
+            <div>
+                <label class="label" for="goal-setor">Target</label>
+                <select class="input" id="goal-setor" name="savings_goal_id" required>
+                    {% for g in goals %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2">
+                <div><label class="label" for="amount-setor">Nominal (Rp)</label><input class="input" id="amount-setor" name="amount" type="number" min="1" step="1" required value="50000"></div>
+                <div><label class="label" for="tanggal-setor">Tanggal</label><input class="input" id="tanggal-setor" name="transaction_date" type="date" required value="{{ hari_ini }}"></div>
+            </div>
+            <div><label class="label" for="note-setor">Catatan (opsional)</label><input class="input" id="note-setor" name="note" maxlength="255"></div>
+            <button class="btn btn-primary w-full" type="submit">Setor dari Uang Saku</button>
+        </form>
+    </div>
+
+    <div class="card-pad">
+        <h3 class="text-sm font-semibold">Tarik dari tabungan</h3>
+        <form method="POST" action="{{ route("tabungan::withdraw") }}" class="mt-3 space-y-3">
+            {{ csrf_field() }}
+            <div>
+                <label class="label" for="goal-tarik">Target</label>
+                <select class="input" id="goal-tarik" name="savings_goal_id" required>
+                    {% for g in goals %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2">
+                <div><label class="label" for="amount-tarik">Nominal (Rp)</label><input class="input" id="amount-tarik" name="amount" type="number" min="1" step="1" required></div>
+                <div><label class="label" for="tanggal-tarik">Tanggal</label><input class="input" id="tanggal-tarik" name="transaction_date" type="date" required value="{{ hari_ini }}"></div>
+            </div>
+            <div><label class="label" for="note-tarik">Catatan (opsional)</label><input class="input" id="note-tarik" name="note" maxlength="255"></div>
+            <button class="btn btn-secondary w-full" type="submit">Tarik ke Uang Saku</button>
+        </form>
+    </div>
+</div>
+
+<div class="card mt-4 overflow-x-auto">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3">
+        <h3 class="text-sm font-semibold">Riwayat setoran dan penarikan</h3>
+        <div class="flex gap-2 text-xs">
+            <a class="btn btn-sm {{ 'btn-primary' if sumber == '' else 'btn-secondary' }}" href="{{ route("tabungan::index") }}">Semua</a>
+            <a class="btn btn-sm {{ 'btn-primary' if sumber == 'deposit' else 'btn-secondary' }}" href="{{ route("tabungan::index", sumber="deposit") }}">Setoran</a>
+            <a class="btn btn-sm {{ 'btn-primary' if sumber == 'withdrawal' else 'btn-secondary' }}" href="{{ route("tabungan::index", sumber="withdrawal") }}">Penarikan</a>
+        </div>
+    </div>
+    <table class="w-full min-w-[680px]">
+        <thead class="border-b border-line bg-canvas/50">
+            <tr><th class="th">Tanggal</th><th class="th">Jenis</th><th class="th">Target</th><th class="th text-right">Nominal</th><th class="th">Ubah / Hapus</th></tr>
+        </thead>
+        <tbody class="divide-y divide-line">
+            {% for r in riwayat %}
+                <tr>
+                    <td class="td whitespace-nowrap text-muted">{{ r.transaction_date|tanggal_indo }}</td>
+                    <td class="td">{{ "Setoran" if r.kind == "deposit" else "Penarikan" }}</td>
+                    <td class="td text-muted">{{ r.savings_goal.name if r.savings_goal else "-" }}</td>
+                    <td class="td uang font-medium {{ 'text-positive' if r.kind == 'deposit' else 'text-danger' }}">{{ r.amount|rupiah }}</td>
+                    <td class="td">
+                        <details class="text-xs">
+                            <summary class="cursor-pointer text-muted">Ubah</summary>
+                            <form method="POST" action="{{ route("tabungan::update_setoran", r.id) }}" class="mt-2 flex flex-wrap items-end gap-2">
+                                {{ csrf_field() }}
+                                <input type="hidden" name="_method" value="PUT">
+                                <div><label class="label text-xs">Nominal</label><input class="input h-8 w-28 py-1" name="amount" type="number" min="1" step="1" value="{{ r.amount }}" required></div>
+                                <div><label class="label text-xs">Tanggal</label><input class="input h-8 w-36 py-1" name="transaction_date" type="date" value="{{ r.transaction_date }}" required></div>
+                                <button class="btn btn-secondary btn-sm" type="submit">Simpan</button>
+                            </form>
+                            <form method="POST" action="{{ route("tabungan::destroy_setoran", r.id) }}" class="mt-2" onsubmit="return confirm('Hapus catatan ini beserta transfernya?');">
+                                {{ csrf_field() }}
+                                <input type="hidden" name="_method" value="DELETE">
+                                <button class="btn btn-danger btn-sm" type="submit">Hapus</button>
+                            </form>
+                        </details>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5">{{ ui.kosong("Belum ada riwayat", "Setoran pertama akan muncul di sini.") }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

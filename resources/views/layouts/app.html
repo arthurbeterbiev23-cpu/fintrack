@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block judul %}FinTrack{% endblock %} — FinTrack</title>
+    <style>[x-cloak]{display:none !important}</style>
+    {{ vite("resources/css/app.css") }}
+    {{ vite("resources/js/app.js") }}
+</head>
+<body class="min-h-full bg-canvas font-sans text-ink antialiased" x-data="{ sidebar: false }">
+    <div class="lg:flex lg:min-h-screen">
+        <aside class="hidden w-64 shrink-0 border-r border-line bg-surface lg:block">
+            {% include "partials.sidebar" %}
+        </aside>
+
+        <div x-cloak x-show="sidebar" x-transition.opacity class="fixed inset-0 z-30 bg-ink/30 lg:hidden" @click="sidebar = false"></div>
+        <aside x-cloak x-show="sidebar" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0" class="fixed inset-y-0 left-0 z-40 w-72 border-r border-line bg-surface lg:hidden" @keydown.escape.window="sidebar = false">
+            <div class="flex justify-end px-3 pt-3">
+                <button type="button" class="btn-secondary btn-sm" @click="sidebar = false" aria-label="Tutup menu">{{ "Tutup" }}</button>
+            </div>
+            {% include "partials.sidebar" %}
+        </aside>
+
+        <div class="flex min-w-0 flex-1 flex-col">
+            <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-canvas/95 px-4 py-3 backdrop-blur lg:px-8">
+                <button type="button" class="btn-secondary btn-sm lg:hidden" @click="sidebar = true" aria-label="Buka menu">
+                    {% import "components" as ui %}
+                    {{ ui.ikon("menu", "h-5 w-5") }}
+                </button>
+                <div class="min-w-0 flex-1">
+                    <h1 class="truncate text-sm font-semibold tracking-tight text-ink">{% block judul_header %}FinTrack{% endblock %}</h1>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="hidden text-sm text-muted sm:block">{{ pengguna.name }}</span>
+                    <form method="POST" action="{{ route("auth::logout") }}">
+                        {{ csrf_field() }}
+                        <button type="submit" class="btn-secondary btn-sm">Keluar</button>
+                    </form>
+                </div>
+            </header>
+
+            <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 lg:px-8 lg:py-8">
+                {% if session("status") %}
+                    <div class="alert-success mb-4">{{ session("status") }}</div>
+                {% endif %}
+                {% block konten %}{% endblock %}
+            </main>
+        </div>
+    </div>
+</body>
+</html>

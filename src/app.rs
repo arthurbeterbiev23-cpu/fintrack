@@ -4,7 +4,6 @@ use laravel::{Application, inertia, model};
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::models::User;
 use crate::routes;
-
 laravel::db::migrations!(fn migrations = "database/migrations");
 
 pub fn configure() -> ApplicationBuilder {
@@ -25,6 +24,13 @@ pub fn configure() -> ApplicationBuilder {
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);
+            });
+        })
+        .with_views(|views, _| {
+            views.minijinja(|environment| {
+                // Filter uang tunggal yang dipakai semua view.
+                environment.add_filter("rupiah", crate::services::format::rupiah);
+                environment.add_filter("tanggal_indo", crate::services::waktu::tanggal_indo_filter);
             });
         })
 }

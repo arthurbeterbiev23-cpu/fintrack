@@ -1,0 +1,11 @@
+{% extends "layouts.auth" %}
+{% block judul %}404{% endblock %}
+{% block konten %}
+<p class="text-xs font-semibold uppercase tracking-widest text-muted">404</p>
+<h1 class="mt-2 text-xl font-semibold tracking-tight">Halaman tidak ditemukan</h1>
+<p class="mt-2 text-sm text-muted">{{ message }} Halaman yang kamu buka mungkin sudah dipindahkan atau alamatnya salah.</p>
+<div class="mt-5 flex gap-2">
+    <a href="/dashboard" class="btn btn-primary">Ke dashboard</a>
+    <a href="/login" class="btn btn-secondary">Masuk</a>
+</div>
+{% endblock %}
