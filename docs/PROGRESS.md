@@ -18,12 +18,12 @@ Selesai.
 Catatan beta: `constrained()` menebak nama tabel dari nama kolom, sehingga `source_wallet_id` mengarah ke `source_wallets`. Diperbaiki dengan `references("wallets")`. Nama index otomatis bisa melebihi 64 karakter MySQL; diberi nama pendek eksplisit.
 
 ### Fase 1B — Tampilan dan autentikasi
-Selesai, lalu diubah sesuai permintaan terbaru: **login hanya lewat Google Gmail**.
+Selesai; login memakai nama + kata sandi akun utama.
 - Layout sidebar responsif (drawer di mobile), komponen tombol/input/alert/progress/empty/pagination, halaman error 403/404/419/500 Bahasa Indonesia.
-- Login Google OAuth (`/auth/google/redirect`, `/auth/google/callback`) memakai fitur social login framework. Tidak ada form email/kata sandi; `POST /login` dan `/register` tidak tersedia.
-- Ketat: email wajib verified dari Google, wajib berakhiran `@gmail.com`, akun dicari lewat `provider_id` stabil, percobaan redirect dibatasi 20/menit/IP, sesi disimpan di database (SESSION_DRIVER=database).
-- Data login di database: tabel `users` menyimpan `provider`, `provider_id`, `email_verified_at`, `last_login_at`; kolom `password` nullable dan tidak pernah dipakai lagi.
-- Test (social fake): login Google membuat akun + data awal, menolak email non-Gmail, menolak email belum verified, menangani pembatalan, memastikan route password/register mati, logout, halaman butuh login, isolasi data antar pengguna.
+- Login `POST /login` dengan nama dan kata sandi. Akun utama (Albani) dibuat migration dari `.env`, password bcrypt, peran admin. Tidak ada register publik dan route Google.
+- Hanya akun berperan admin yang boleh login; rate limit 5 percobaan/menit/IP; sesi di database.
+- Setiap percobaan login dicatat di `login_logs` (nama, IP, user agent terenkripsi AES-256).
+- Test: login benar, sandi salah, nama tak dikenal, akun non-admin ditolak, halaman login tampil, route Google/register mati, logout, halaman butuh login, isolasi data antar pengguna.
 
 ### Fase 2 — Pemasukan, pengeluaran, dashboard
 Selesai.
@@ -50,19 +50,18 @@ Selesai. Laporan bulanan/tahunan/rentang, tiga grafik Chart.js lokal, anggaran v
 
 ### Fase 7 — Pengujian dan dokumentasi
 Sebagian besar selesai.
-- `cargo test` lulus 18 test: auth/Google (8), format (3), keuangan (5), onboarding (1), welcome (1). Cakupan: login Google + data awal, penolakan email non-Gmail dan belum verified, pembatalan, route password mati, logout, halaman butuh login, isolasi antar pengguna termasuk 404 saat ubah data orang lain, saldo, transfer bukan pengeluaran, anggaran lintas dompet, progres tabungan, investasi tanpa double counting.
-- Verifikasi manual di browser (sebelum login Google diaktifkan): pemasukan Rp400.000 → pengeluaran rokok Rp36.000 → kegiatan Rp50.000 diterima lalu pengeluaran Rp60.000 terpecah menjadi Rp50.000 Dana Kelompok + Rp10.000 Uang Saku → setoran tabungan Rp50.000 → pembelian investasi Rp25.000 → laporan dan CSV. Angka dashboard, anggaran, dan saldo cocok.
+- `cargo test` lulus 24 test: auth/login (8), api (1), format (3), keamanan (5), keuangan (5), onboarding (1), welcome (1). Cakupan: login benar/salah, akun non-admin ditolak, route Google/register mati, logout, halaman butuh login, isolasi antar pengguna termasuk 404 saat ubah data orang lain, saldo, transfer bukan pengeluaran, anggaran lintas dompet, progres tabungan, investasi tanpa double counting, RBAC, trigger audit, enkripsi catatan, dan enkripsi log login.
+- Verifikasi manual di browser: pemasukan Rp400.000 → pengeluaran rokok Rp36.000 → kegiatan Rp50.000 diterima lalu pengeluaran Rp60.000 terpecah menjadi Rp50.000 Dana Kelompok + Rp10.000 Uang Saku → setoran tabungan Rp50.000 → pembelian investasi Rp25.000 → laporan dan CSV. Angka dashboard, anggaran, dan saldo cocok.
 - Salin anggaran otomatis diverifikasi: membuka Januari 2027 menyalin anggaran Desember 2026.
 - `npm run build` dan `cargo build --release` berhasil.
-- README lengkap (instalasi, login Google, backup, error umum).
+- README lengkap (instalasi, login, keamanan database, backup, error umum).
 - Belum ada test otomatis untuk pemecahan transaksi kegiatan lewat HTTP (diverifikasi manual).
-- Login Google belum diuji ke server Google sungguhan karena kredensial OAuth belum diisi; alur diuji dengan `social::fake()`.
-- `cargo test` lulus 24 test, termasuk RBAC admin vs pengguna, trigger audit INSERT/UPDATE, tampilan halaman audit, enkripsi catatan, dan enkripsi log login.
 
 ## Yang belum / catatan
 
-- Kredensial Google OAuth (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) belum diisi, jadi tombol login Google belum aktif sampai kamu membuat OAuth client di Google Cloud Console. Langkahnya ada di README.
-- Akun lama yang dibuat dengan kata sandi (misalnya hasil verifikasi manual) tidak bisa login lagi. Akun akan tertaut otomatis bila login Google memakai email Gmail yang sama; akun non-Gmail harus dibuat ulang lewat Google.
+- Kredensial Google OAuth sudah tidak dipakai; route `/auth/google/*` dimatikan.
+- Password akun utama dibuat dari `ALBANI_PASSWORD` di `.env` saat migration. Mengubah `.env` setelahnya tidak mengganti hash; perlu command reset atau update manual di database.
+- Akun lama `budi@example.com` (verifikasi manual) berperan user dan sengaja tidak bisa login.
 - PWA (Fase 8 opsional) belum dikerjakan.
 - Font lokal belum dibundel; antarmuka memakai system font stack.
 - Edit pengeluaran yang tertaut kegiatan tidak menghitung ulang pemecahan; gunakan hapus lalu catat ulang bila perlu.

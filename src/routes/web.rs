@@ -4,7 +4,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     anggaran, audit, auth, dashboard, investasi, kegiatan, laporan, pemasukan, pengaturan, pengeluaran,
-    social, tabungan, welcome,
+    tabungan, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -12,9 +12,7 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", auth::show_login);
-        // Login hanya lewat Google. Callback harus terdaftar di Google Cloud Console.
-        route.get("/auth/google/redirect", social::redirect);
-        route.get("/auth/google/callback", social::callback);
+        route.post("/login", auth::login);
     });
 
     route.post("/logout", auth::logout).middleware(Authenticate);

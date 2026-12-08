@@ -3,30 +3,38 @@
 {% block judul %}Masuk{% endblock %}
 
 {% block konten %}
-<h1 class="text-xl font-semibold tracking-tight">Masuk dengan Google</h1>
-<p class="mt-1 text-sm text-muted">FinTrack hanya menerima login lewat akun Google berdomain <span class="font-medium text-ink">@gmail.com</span> yang emailnya sudah diverifikasi Google.</p>
+<h1 class="text-xl font-semibold tracking-tight">Masuk ke FinTrack</h1>
+<p class="mt-1 text-sm text-muted">Gunakan nama dan kata sandi akunmu. Setiap percobaan login dicatat di log audit.</p>
 
-{% if not google_siap %}
-    <div class="alert-warning mt-4">
-        <p class="font-medium">Login Google belum dikonfigurasi.</p>
-        <p class="mt-1">Isi <code>GOOGLE_CLIENT_ID</code> dan <code>GOOGLE_CLIENT_SECRET</code> di file <code>.env</code>, lalu restart aplikasi. Lihat README bagian “Login Google”.</p>
-    </div>
+{% if errors %}
+<div class="alert-danger mt-4">
+    {% for field, messages in errors|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}
+</div>
 {% endif %}
 
-<a href="/auth/google/redirect"
-   class="btn btn-primary mt-6 w-full {{ 'pointer-events-none opacity-50' if not google_siap }}"
-   aria-disabled="{{ 'true' if not google_siap else 'false' }}">
-    <svg class="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
-        <path fill="#FFFFFF" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.8 3-4.3 3-7.3Z"/>
-        <path fill="#FFFFFF" d="M12 22c2.7 0 5-1 6.6-2.5l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.2H3.1v2.6A10 10 0 0 0 12 22Z"/>
-        <path fill="#FFFFFF" d="M6.4 13.8a6 6 0 0 1 0-3.6V7.6H3.1a10 10 0 0 0 0 9l3.3-2.8Z"/>
-        <path fill="#FFFFFF" d="M12 5.8c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.6l3.3 2.6C7.2 7.7 9.4 5.8 12 5.8Z"/>
-    </svg>
-    Lanjutkan dengan Google
-</a>
+<form method="POST" action="/login" class="mt-6 space-y-4">
+    {{ csrf_field() }}
+
+    <div>
+        <label for="name" class="label">Nama</label>
+        <input id="name" name="name" type="text" autocomplete="username" required class="input" value="{{ old("name", "") }}" placeholder="Nama akun">
+    </div>
+
+    <div>
+        <label for="password" class="label">Kata sandi</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required class="input">
+    </div>
+
+    <label class="flex items-center gap-2 text-sm text-muted">
+        <input type="checkbox" name="remember" value="1" class="h-4 w-4 rounded border-line text-forest focus:ring-forest/20">
+        Ingat saya di perangkat ini
+    </label>
+
+    <button type="submit" class="btn btn-primary w-full">Masuk</button>
+</form>
 
 <div class="mt-5 rounded-input border border-line bg-surface px-4 py-3 text-xs leading-relaxed text-muted">
-    <p class="font-medium text-ink">Kenapa hanya Google?</p>
-    <p class="mt-1">FinTrack tidak memakai kata sandi untuk login. Identitas diverifikasi Google, tautan akun (provider ID, email, waktu login terakhir) disimpan di tabel <code>users</code>, dan sesi disimpan di database.</p>
+    <p class="font-medium text-ink">Keamanan login</p>
+    <p class="mt-1">Kata sandi disimpan sebagai hash bcrypt di tabel <code>users</code>, bukan teks biasa. Sesi disimpan di database dan percobaan login dibatasi 5 kali per menit per IP.</p>
 </div>
 {% endblock %}

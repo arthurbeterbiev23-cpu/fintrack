@@ -4,7 +4,6 @@ use app::models::{
 use app::services::keamanan;
 use app::services::onboarding::setup_akun_baru;
 use app::services::waktu;
-use laravel::auth::social::{self, Provider};
 use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::civil::Date;
@@ -175,17 +174,21 @@ async fn catatan_transaksi_tersimpan_terenkripsi(app: Application) -> laravel::R
 }
 
 #[laravel::test]
-async fn log_login_menyimpan_email_ip_dan_user_agent_terenkripsi(
+async fn log_login_menyimpan_nama_ip_dan_user_agent_terenkripsi(
     app: Application,
 ) -> laravel::Result<()> {
-    let _social = social::fake().with(
-        Provider::GOOGLE,
-        social::User::fake("google-log-1")
-            .name("Siti")
-            .verified_email("siti@gmail.com"),
-    );
+    let mut user = create!(User::factory() {
+        name: "Siti",
+        email: "siti@test.local",
+        password: "Rahasia123#",
+    })
+    .await?;
 
-    app.get("/auth/google/callback")
+    let role = Role::first_where(Role::name.eq("admin")).await?.unwrap();
+    update!(user { role_id: role.id }).await?;
+
+    app.post("/login")
+        .form([("name", "Siti"), ("password", "Rahasia123#")])
         .await
         .assert_redirect_to("/dashboard");
 
@@ -195,12 +198,9 @@ async fn log_login_menyimpan_email_ip_dan_user_agent_terenkripsi(
         .await?
         .expect("log login dibuat");
 
-    let email = log.email.clone().expect("email tercatat");
-    assert_ne!(email, "siti@gmail.com");
-    assert_eq!(
-        keamanan::buka(Some(email)).as_deref(),
-        Some("siti@gmail.com")
-    );
+    let nama = log.email.clone().expect("nama tercatat");
+    assert_ne!(nama, "Siti");
+    assert_eq!(keamanan::buka(Some(nama)).as_deref(), Some("Siti"));
 
     let ip = log.ip.clone().expect("ip tercatat");
     assert!(keamanan::buka(Some(ip)).is_some());

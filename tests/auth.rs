@@ -1,8 +1,13 @@
-use app::models::{Category, User, Wallet, WalletKind};
+use app::models::{Category, Role, User, Wallet, WalletKind};
 use app::services::onboarding::setup_akun_baru;
-use laravel::auth::social::{self, Provider};
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
+
+async fn jadikan_admin(user: &mut User) -> laravel::Result<()> {
+    let role = Role::first_where(Role::name.eq("admin")).await?.unwrap();
+    update!(user { role_id: role.id }).await?;
+    Ok(())
+}
 
 async fn dompet_id(user: &User, kind: WalletKind) -> u64 {
     Wallet::query()
@@ -23,48 +28,58 @@ async fn kategori_id(user: &User, nama: &str) -> u64 {
 }
 
 #[laravel::test]
-async fn login_google_membuat_akun_dan_data_awal(app: Application) -> laravel::Result<()> {
-    let _social = social::fake().with(
-        Provider::GOOGLE,
-        social::User::fake("google-123")
-            .name("Siti")
-            .verified_email("siti@gmail.com"),
-    );
+async fn login_nama_dan_kata_sandi_berhasil(app: Application) -> laravel::Result<()> {
+    let mut user = create!(User::factory() {
+        name: "Albani",
+        email: "albani@test.local",
+        password: "Albani010825#",
+    })
+    .await?;
+    jadikan_admin(&mut user).await?;
 
-    app.get("/auth/google/redirect").await.assert_redirect();
-
-    let response = app.get("/auth/google/callback").await;
-
-    response.assert_redirect_to("/dashboard").assert_authenticated();
+    app.post("/login")
+        .form([("name", "Albani"), ("password", "Albani010825#")])
+        .await
+        .assert_redirect_to("/dashboard")
+        .assert_authenticated();
 
     app.assert_database_has(
-        "users",
-        json!({
-            "email": "siti@gmail.com",
-            "provider": "google",
-            "provider_id": "google-123",
-        }),
+        "login_logs",
+        json!({ "status": "sukses", "provider": "password" }),
     )
     .await;
 
-    app.assert_database_count("wallets", 4).await;
-    app.assert_database_count("categories", 10).await;
-    app.assert_database_count("budgets", 4).await;
-    app.assert_database_count("savings_goals", 1).await;
+    Ok(())
+}
+
+#[laravel::test]
+async fn login_kata_sandi_salah_ditolak(app: Application) -> laravel::Result<()> {
+    let _user = create!(User::factory() {
+        name: "Albani",
+        email: "albani@test.local",
+        password: "Albani010825#",
+    })
+    .await?;
+
+    app.post("/login")
+        .form([("name", "Albani"), ("password", "salah-total")])
+        .await
+        .assert_redirect()
+        .assert_guest();
+
+    app.assert_database_has("login_logs", json!({ "status": "gagal" }))
+        .await;
 
     Ok(())
 }
 
 #[laravel::test]
-async fn login_google_menolak_email_selain_gmail(app: Application) -> laravel::Result<()> {
-    let _social = social::fake().with(
-        Provider::GOOGLE,
-        social::User::fake("google-456").verified_email("siti@example.com"),
-    );
-
-    app.get("/auth/google/callback")
+async fn login_nama_tidak_dikenal_ditolak(app: Application) -> laravel::Result<()> {
+    app.post("/login")
+        .form([("name", "Tidak Ada"), ("password", "apa-saja")])
         .await
-        .assert_redirect_to("/login");
+        .assert_redirect()
+        .assert_guest();
 
     app.assert_database_count("users", 0).await;
 
@@ -72,37 +87,34 @@ async fn login_google_menolak_email_selain_gmail(app: Application) -> laravel::R
 }
 
 #[laravel::test]
-async fn login_google_menolak_email_belum_terverifikasi(app: Application) -> laravel::Result<()> {
-    let _social = social::fake().with(
-        Provider::GOOGLE,
-        social::User::fake("google-789").unverified_email("siti@gmail.com"),
-    );
-
-    app.get("/auth/google/callback")
+async fn halaman_login_tampil_dan_google_register_mati(app: Application) -> laravel::Result<()> {
+    app.get("/login")
         .await
-        .assert_redirect_to("/login");
+        .assert_ok()
+        .assert_see("Masuk ke FinTrack");
 
-    app.assert_database_count("users", 0).await;
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn login_google_yang_dibatalkan_kembali_ke_login(app: Application) -> laravel::Result<()> {
-    let _social = social::fake().denied(Provider::GOOGLE);
-
-    app.get("/auth/google/callback")
-        .await
-        .assert_redirect_to("/login");
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn login_kata_sandi_dan_register_dinonaktifkan(app: Application) -> laravel::Result<()> {
-    // Login hanya lewat Google: POST /login tidak punya handler (405), /register tidak ada (404).
-    app.post("/login").await.assert_status(405);
+    // Login Google dan register sudah diganti login nama + kata sandi.
+    app.get("/auth/google/redirect").await.assert_not_found();
     app.get("/register").await.assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn akun_biasa_tidak_bisa_login(app: Application) -> laravel::Result<()> {
+    let _user = create!(User::factory() {
+        name: "Budi",
+        email: "budi@test.local",
+        password: "Rahasia123#",
+    })
+    .await?;
+
+    // Peran user (bukan admin) ditolak walau kata sandinya benar.
+    app.post("/login")
+        .form([("name", "Budi"), ("password", "Rahasia123#")])
+        .await
+        .assert_redirect()
+        .assert_guest();
 
     Ok(())
 }
