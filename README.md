@@ -16,6 +16,7 @@ Aplikasi web pengelolaan keuangan pribadi untuk mahasiswa dengan uang saku terba
 - Laporan bulanan/tahunan/rentang tanggal dengan grafik lokal dan ekspor CSV (UTF-8 BOM, sel aman dari formula injection).
 - Pengaturan tanggal uang saku dan harga rokok default.
 - Isolasi data per pengguna; semua query dibatasi `user_id`.
+- **Login hanya lewat akun Google Gmail.** Tidak ada kata sandi yang disimpan; identitas Google (`provider`, `provider_id`), email, dan waktu login terakhir tersimpan di tabel `users`. Sesi disimpan di database.
 
 ## Persyaratan
 
@@ -65,9 +66,37 @@ Jika `laravel --version` menampilkan hal lain, ada installer lain (Herd/Composer
    laravel dev
    ```
 
-7. Buka `http://127.0.0.1:8000`, daftar akun, lalu login.
+7. Buka `http://127.0.0.1:8000`, lalu masuk dengan akun **Gmail**.
 
-Setiap akun baru otomatis mendapat 4 dompet, 10 kategori awal, 4 anggaran bulan berjalan (Rokok Rp160.000, Jajan Rp175.000, Kumpul kelompok Rp150.000, Dana cadangan Rp15.000), target Dana darurat Rp400.000, dan pengaturan awal. Tidak ada akun demo dan tidak ada transaksi palsu.
+Setiap akun baru otomatis mendapat 4 dompet, 10 kategori awal, 4 anggaran bulan berjalan (Rokok Rp160.000, Jajan Rp175.000, Kumpul kelompok Rp150.000, Dana cadangan Rp15.000), target Dana darurat Rp400.000, dan pengaturan awal. Tidak ada akun demo, tidak ada transaksi palsu, dan tidak ada kata sandi yang disimpan.
+
+## Login Google (wajib)
+
+FinTrack tidak punya login email/kata sandi. Semua akun masuk lewat Google, dan hanya alamat **@gmail.com** yang sudah diverifikasi Google yang diterima.
+
+1. Buka [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials).
+2. Buat **OAuth client ID** tipe **Web application**.
+3. Tambahkan **Authorized redirect URI**:
+   - `http://localhost:8000/auth/google/callback` (pengembangan lokal)
+   - `https://domain-kamu/auth/google/callback` (produksi, HTTPS)
+4. Salin **Client ID** dan **Client secret** ke `.env`:
+
+   ```env
+   GOOGLE_CLIENT_ID=xxxxx.apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=xxxxx
+   ```
+
+5. Restart aplikasi. Tombol “Lanjutkan dengan Google” aktif di halaman login.
+
+Bila kredensial belum diisi, halaman login menampilkan peringatan dan tombol dinonaktifkan. Route `/auth/google/redirect` dan `/auth/google/callback` memakai state OAuth di sesi, sehingga harus berada di grup middleware `web` (sudah diatur di `src/routes/web.rs`).
+
+Aturan ketat yang diterapkan di callback:
+
+- email harus dikembalikan sebagai **verified** oleh Google;
+- domain harus `@gmail.com` (akun Google Workspace dengan domain lain ditolak);
+- akun dicari berdasarkan `provider_id` Google yang stabil, bukan email;
+- percobaan memulai login dibatasi 20 per menit per IP;
+- tidak ada route `POST /login` atau `/register`; login hanya lewat Google.
 
 ## Build produksi (lokal)
 
@@ -86,7 +115,7 @@ cargo test
 
 Dengan MySQL/MariaDB, `refresh_database()` membuat salinan database bernomor (misalnya `fintrack_1`) di server yang sama. Karena itu pengguna database di `.env` harus punya hak `CREATE DATABASE`. Test yang tersedia mencakup:
 
-- register + data awal akun, login gagal, logout, halaman yang butuh login;
+- login Google lewat `social::fake()` + data awal akun, penolakan email non-Gmail dan email belum terverifikasi, pembatalan, route password/register mati, logout, halaman yang butuh login;
 - isolasi data antar pengguna (baca dan ubah data pengguna lain menghasilkan 404);
 - saldo dompet, transfer tabungan bukan pengeluaran;
 - realisasi anggaran lintas dompet;
@@ -131,6 +160,8 @@ tests/             test HTTP dan test service
 - **Halaman blank / aset 404** — jalankan `npm run build` (mode produksi) atau pastikan Vite berjalan saat `laravel dev`.
 - **Kompilasi pertama lama** — Cargo mengompilasi semua dependensi sekali; build berikutnya jauh lebih cepat.
 - **419 Page Expired** — token CSRF kedaluwarsa; muat ulang halaman lalu kirim ulang form.
+- **Login Google 404 / tombol nonaktif** — `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` belum diisi, atau redirect URI tidak sama dengan yang didaftarkan di Google Cloud Console.
+- **“Hanya akun Gmail (@gmail.com) yang boleh login”** — akun Google yang dipilih bukan Gmail (misalnya email kantor/Workspace). Gunakan akun Gmail pribadi.
 - **Test gagal membuat database** — pengguna MySQL perlu hak `CREATE DATABASE`.
 
 ## Lisensi

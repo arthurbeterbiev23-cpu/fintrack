@@ -1,3 +1,4 @@
+use laravel::auth::social::Provider;
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
@@ -11,9 +12,13 @@ pub struct User {
     pub email: String,
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
-    pub password: PasswordHash,
+    pub password: Option<PasswordHash>,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    /// Akun hanya dibuat lewat Google, jadi kolom ini selalu terisi "google".
+    pub provider: Option<Provider>,
+    pub provider_id: Option<String>,
+    pub last_login_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -28,6 +33,8 @@ impl UserFactory {
             email: fake.unique().email(),
             email_verified_at: laravel::now(),
             password: "password",
+            provider: Provider::GOOGLE,
+            provider_id: fake.unique().email(),
         })
     }
 

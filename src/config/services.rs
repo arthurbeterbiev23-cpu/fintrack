@@ -6,10 +6,11 @@ pub struct Sentry {
     pub dsn: Option<String>,
 }
 
-/// Pengaturan fitur yang dibaca dari `.env`.
+/// Kredensial OAuth Google. Login FinTrack hanya memakai akun Google.
 #[derive(Clone, Section)]
-pub struct Fitur {
-    /// Register hanya bisa dimatikan lewat `.env`, bukan lewat halaman pengaturan.
-    #[env("REGISTRATION_ENABLED", default = true)]
-    pub registration_enabled: bool,
+pub struct Google {
+    #[env("GOOGLE_CLIENT_ID")]
+    pub client_id: Option<String>,
+    #[env("GOOGLE_CLIENT_SECRET")]
+    pub client_secret: Option<String>,
 }
