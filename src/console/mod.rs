@@ -1,4 +1,5 @@
-mod inspire;
+pub mod inspire;
+pub mod ubah_password;
 
 use laravel::schedule::{self, Schedule};
 

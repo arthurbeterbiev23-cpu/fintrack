@@ -56,6 +56,27 @@ async fn halaman_audit_menampilkan_trigger_dan_log_login(app: Application) -> la
 }
 
 #[laravel::test]
+async fn command_akun_password_mengganti_hash(app: Application) -> laravel::Result<()> {
+    let _user = create!(User::factory() {
+        name: "Ganti",
+        email: "ganti@test.local",
+        password: "Lama12345#",
+    })
+    .await?;
+
+    app.command("akun:password Ganti --password Baru12345#")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("diperbarui");
+
+    let user = User::first_where(User::name.eq("Ganti")).await?.unwrap();
+    let hash = user.password.as_ref().expect("hash tersimpan");
+    assert!(laravel::hash::check("Baru12345#", hash).await);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn rbac_hanya_admin_boleh_melihat_audit(app: Application) -> laravel::Result<()> {
     let admin = pengguna_dengan_peran("admin").await?;
     let biasa = pengguna_dengan_peran("user").await?;

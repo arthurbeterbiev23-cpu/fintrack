@@ -14,4 +14,6 @@
 
 # Local environment
 .env
+.env.production
+deploy/.env
 /.cargo/config.local.toml

@@ -91,6 +91,14 @@ Aturan login:
 - setiap percobaan (sukses/gagal) dicatat di `login_logs`, IP dan user agent dienkripsi;
 - tidak ada route `/register` maupun login Google.
 
+Ganti kata sandi akun utama lewat command (password langsung di-hash bcrypt):
+
+```sh
+laravel akun:password Albani --password 'SandiBaru#123'
+```
+
+Perintah yang sama juga bisa dijalankan dari binary release: `./fintrack akun:password Albani --password '...'`.
+
 ## PWA (pasang di HP/laptop)
 
 Buka aplikasi di browser, lalu pilih **Install app / Tambahkan ke layar utama**. Service worker hanya menyimpan aset statis (CSS/JS/ikon) dan halaman `offline.html`; halaman yang butuh login tidak pernah di-cache agar data tidak bocor. Karena server berjalan lokal, data tetap butuh koneksi ke server FinTrack.
@@ -117,6 +125,12 @@ cargo run --release
 ```
 
 Folder `resources/views`, `public`, dan `storage` dibaca saat aplikasi berjalan, jadi harus tetap berada di samping program hasil build. Untuk deployment, jalankan `migrate --force` sekali dari satu server.
+
+## Deploy online (VPS + domain + HTTPS)
+
+Artefak siap pakai ada di `deploy/`: Dockerfile multi-stage, `docker-compose.yml` (MySQL + app + queue + Caddy), `Caddyfile` untuk HTTPS otomatis, `.env.production.example`, dan unit systemd. Panduan langkah demi langkah: `deploy/README.md`.
+
+Deploy sebenarnya butuh VPS, domain, dan akses DNS yang hanya bisa kamu sediakan. Di mesin ini artefaknya sudah dibuat dan compose-nya tervalidasi struktur YAML-nya, tetapi belum dijalankan ke server publik.
 
 ## Menjalankan test
 
