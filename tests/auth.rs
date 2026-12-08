@@ -143,7 +143,6 @@ async fn halaman_finansial_butuh_login(app: Application) -> laravel::Result<()> 
 #[laravel::test]
 async fn pengguna_tidak_bisa_membuka_data_pengguna_lain(app: Application) -> laravel::Result<()> {
     use app::models::{Transaction, TransactionKind};
-    use laravel::time::civil::Date;
     let a = User::factory().create().await?;
     let b = User::factory().create().await?;
     setup_akun_baru(&a).await?;

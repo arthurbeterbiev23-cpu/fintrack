@@ -89,7 +89,7 @@ async fn rbac_hanya_admin_boleh_melihat_audit(app: Application) -> laravel::Resu
 }
 
 #[laravel::test]
-async fn trigger_mencatat_insert_dan_update_ke_audit_log(app: Application) -> laravel::Result<()> {
+async fn trigger_mencatat_insert_dan_update_ke_audit_log(_app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     setup_akun_baru(&user).await?;
 
