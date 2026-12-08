@@ -233,7 +233,7 @@ pub async fn ekspor(
         let kategori = t.category.as_ref().map(|k| k.name.clone()).unwrap_or_default();
         let asal = t.source_wallet.as_ref().map(|w| w.name.clone()).unwrap_or_default();
         let tujuan = t.destination_wallet.as_ref().map(|w| w.name.clone()).unwrap_or_default();
-        let catatan = t.note.clone().unwrap_or_default();
+        let catatan = crate::services::keamanan::buka(t.note.clone()).unwrap_or_default();
 
         csv.push_str(&format!(
             "{},{},{},{},{},{},{},{}\n",

@@ -3,7 +3,7 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    anggaran, auth, dashboard, investasi, kegiatan, laporan, pemasukan, pengaturan, pengeluaran,
+    anggaran, audit, auth, dashboard, investasi, kegiatan, laporan, pemasukan, pengaturan, pengeluaran,
     social, tabungan, welcome,
 };
 
@@ -64,6 +64,9 @@ pub fn routes(route: &mut Router) {
 
         route.get("/pengaturan", pengaturan::index);
         route.put("/pengaturan", pengaturan::update);
+
+        // RBAC: hanya peran admin yang lolos; handler memeriksa peran (403).
+        route.get("/admin/audit", audit::index);
     });
 
     route

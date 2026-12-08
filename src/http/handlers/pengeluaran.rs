@@ -179,7 +179,7 @@ pub async fn store(
                 source_wallet_id: Some(dompet.id),
                 destination_wallet_id: None,
                 group_event_id: None,
-                note: form.note.clone(),
+                note: crate::services::keamanan::enkripsi_catatan(form.note.clone()),
                 deleted_at: Option::<laravel::time::Timestamp>::None,
             })
             .await?;
@@ -217,7 +217,7 @@ async fn simpan_pengeluaran_kegiatan(
             source_wallet_id: Some(dana.id),
             destination_wallet_id: None,
             group_event_id: Some(event_id),
-            note: form.note.clone(),
+            note: crate::services::keamanan::enkripsi_catatan(form.note.clone()),
             deleted_at: Option::<laravel::time::Timestamp>::None,
         })
         .await?;
@@ -233,7 +233,7 @@ async fn simpan_pengeluaran_kegiatan(
                 source_wallet_id: Some(dana.id),
                 destination_wallet_id: None,
                 group_event_id: Some(event_id),
-                note: form.note.clone(),
+                note: crate::services::keamanan::enkripsi_catatan(form.note.clone()),
                 deleted_at: Option::<laravel::time::Timestamp>::None,
             })
             .await?;
@@ -249,7 +249,7 @@ async fn simpan_pengeluaran_kegiatan(
             source_wallet_id: Some(saku.id),
             destination_wallet_id: None,
             group_event_id: Some(event_id),
-            note: form.note.clone(),
+            note: crate::services::keamanan::enkripsi_catatan(form.note.clone()),
             deleted_at: Option::<laravel::time::Timestamp>::None,
         })
         .await?;
@@ -314,7 +314,7 @@ pub async fn update(
             category: &kategori,
             source_wallet: &dompet,
             group_event_id: form.group_event_id,
-            note: form.note.clone(),
+            note: crate::services::keamanan::enkripsi_catatan(form.note.clone()),
         })
         .await?;
 

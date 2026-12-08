@@ -57,6 +57,7 @@ Sebagian besar selesai.
 - README lengkap (instalasi, login Google, backup, error umum).
 - Belum ada test otomatis untuk pemecahan transaksi kegiatan lewat HTTP (diverifikasi manual).
 - Login Google belum diuji ke server Google sungguhan karena kredensial OAuth belum diisi; alur diuji dengan `social::fake()`.
+- `cargo test` lulus 24 test, termasuk RBAC admin vs pengguna, trigger audit INSERT/UPDATE, tampilan halaman audit, enkripsi catatan, dan enkripsi log login.
 
 ## Yang belum / catatan
 

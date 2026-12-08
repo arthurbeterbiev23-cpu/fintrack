@@ -43,7 +43,7 @@
                     <td class="td whitespace-nowrap text-muted">{{ t.transaction_date|tanggal_indo }}</td>
                     <td class="td">
                         <p class="font-medium">{{ t.name }}</p>
-                        {% if t.note %}<p class="text-xs text-muted">{{ t.note }}</p>{% endif %}
+                        {% if t.note %}<p class="text-xs text-muted">{{ t.note|buka }}</p>{% endif %}
                     </td>
                     <td class="td text-muted">{{ t.category.name if t.category else "-" }}</td>
                     <td class="td text-muted">{{ t.destination_wallet.name if t.destination_wallet else "-" }}</td>

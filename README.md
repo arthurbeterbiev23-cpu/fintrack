@@ -17,6 +17,7 @@ Aplikasi web pengelolaan keuangan pribadi untuk mahasiswa dengan uang saku terba
 - Pengaturan tanggal uang saku dan harga rokok default.
 - Isolasi data per pengguna; semua query dibatasi `user_id`.
 - **Login hanya lewat akun Google Gmail.** Tidak ada form kata sandi; identitas Google (`provider`, `provider_id`), email, dan waktu login terakhir tersimpan di tabel `users`. Sesi disimpan di database.
+- **RBAC** (`roles`, `permissions`, `permission_role`), **audit log** yang diisi 21 TRIGGER MySQL, dan **enkripsi AES-256** untuk catatan transaksi serta PII log login.
 
 ## Persyaratan
 
@@ -97,6 +98,26 @@ Aturan ketat yang diterapkan di callback:
 - akun dicari berdasarkan `provider_id` Google yang stabil, bukan email;
 - percobaan memulai login dibatasi 20 per menit per IP;
 - tidak ada route `POST /login` atau `/register`; login hanya lewat Google.
+
+## Keamanan database: RBAC, trigger, audit, enkripsi
+
+**RBAC.** Tabel `roles`, `permissions`, dan `permission_role` menentukan izin. Setiap pengguna punya `users.role_id`. Peran bawaan: `admin` (semua izin) dan `user` (`finance.manage`). Izin `audit.view` dan `user.manage` hanya untuk admin.
+
+Untuk menjadikan seseorang admin, isi `ADMIN_EMAILS` di `.env` dengan email Gmail-nya (pisahkan koma), lalu login:
+
+```env
+ADMIN_EMAILS=kamu@gmail.com
+```
+
+Saat login Google, peran akun otomatis disesuaikan. Halaman `/admin/audit` hanya bisa dibuka peran admin; pengguna biasa mendapat `403`.
+
+**TRIGGER + log audit.** Migration membuat 21 trigger MySQL (`AFTER INSERT`, `AFTER UPDATE`, `AFTER DELETE`) pada tabel `transactions`, `budgets`, `wallets`, `group_events`, `savings_transactions`, `investment_transactions`, dan `user_settings`. Setiap perubahan menulis baris ke `audit_logs` berisi tabel, aksi, row ID, user ID, JSON data lama/baru, user database, dan waktu. Aplikasi tidak bisa memalsukan log ini karena dijalankan oleh database. Lihat di `/admin/audit`.
+
+**Log login.** Setiap percobaan login (sukses, dibatalkan, email belum verified, bukan Gmail) dicatat di `login_logs`. Kolom `email`, `ip`, dan `user_agent` disimpan sebagai ciphertext AES-256, bukan teks biasa.
+
+**Enkripsi data.** `transactions.note` dan `group_events.notes` dienkripsi AES-256 dengan `APP_KEY` sebelum masuk database; view mendekripsinya lewat filter `buka`. Data lama yang masih plaintext tetap terbaca (fallback), lalu berubah menjadi ciphertext saat diedit. Kunci enkripsi ada di `APP_KEY` — jangan ganti tanpa `APP_PREVIOUS_KEYS`, karena ciphertext lama tidak bisa dibaca.
+
+> Catatan: ini enkripsi tingkat aplikasi (ciphertext tersimpan di kolom database), bukan InnoDB tablespace encryption. Untuk enkripsi seluruh file database, aktifkan keyring/at-rest encryption di server MySQL; itu konfigurasi server, bukan aplikasi.
 
 ## Build produksi (lokal)
 

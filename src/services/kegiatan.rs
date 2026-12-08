@@ -86,7 +86,7 @@ pub async fn daftar(user_id: u64) -> laravel::Result<Vec<BarisKegiatan>> {
             terpakai,
             sisa: diterima - terpakai,
             anggaran: event.budget_amount,
-            catatan: event.notes.clone(),
+            catatan: crate::services::keamanan::buka(event.notes.clone()),
         });
     }
 

@@ -5,6 +5,7 @@
 
 {% block konten %}
 {% set t = transaksi %}
+{% set catatan_lama = (t.note|buka) if t and t.note else "" %}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     // Prefill dari tautan pengingat uang saku (nama, nominal, kategori, dompet).
@@ -85,7 +86,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         <div>
             <label class="label" for="note">Catatan (opsional)</label>
-            <textarea class="input" id="note" name="note" rows="3" maxlength="500" placeholder="Keterangan singkat">{{ old("note", t.note if t and t.note else "") }}</textarea>
+            <textarea class="input" id="note" name="note" rows="3" maxlength="500" placeholder="Keterangan singkat">{{ old("note", catatan_lama) }}</textarea>
             {% if error("note") %}<p class="error">{{ error("note") }}</p>{% endif %}
         </div>
 

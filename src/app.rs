@@ -30,6 +30,9 @@ pub fn configure() -> ApplicationBuilder {
                 // Filter uang tunggal yang dipakai semua view.
                 environment.add_filter("rupiah", crate::services::format::rupiah);
                 environment.add_filter("tanggal_indo", crate::services::waktu::tanggal_indo_filter);
+                // Filter buka: mendekripsi catatan (AES-256) dan tetap
+                // menampilkan data lama yang belum terenkripsi.
+                environment.add_filter("buka", crate::services::keamanan::buka);
             });
         })
 }

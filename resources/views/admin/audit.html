@@ -1,0 +1,87 @@
+{% extends "layouts.app" %}
+{% import "components" as ui %}
+
+{% block judul %}Audit log{% endblock %}
+{% block judul_header %}Audit log{% endblock %}
+
+{% block konten %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h2 class="text-lg font-semibold tracking-tight">Audit log database</h2>
+        <p class="mt-1 text-sm text-muted">Diisi oleh TRIGGER MySQL pada setiap perubahan data. Log login mencatat IP dan user agent terenkripsi.</p>
+    </div>
+    <a class="btn btn-secondary btn-sm" href="{{ route("audit::index") }}">Muat ulang</a>
+</div>
+
+<form method="GET" action="{{ route("audit::index") }}" class="card-pad mt-4 flex flex-wrap items-end gap-3">
+    <div>
+        <label class="label" for="tabel">Tabel</label>
+        <select class="input" id="tabel" name="tabel">
+            <option value="">Semua tabel</option>
+            {% for t in tabel_tersedia %}<option value="{{ t }}" {{ "selected" if t == tabel }}>{{ t }}</option>{% endfor %}
+        </select>
+    </div>
+    <div>
+        <label class="label" for="status">Status login</label>
+        <select class="input" id="status" name="status">
+            <option value="">Semua status</option>
+            {% for s in ["sukses", "denied", "unverified", "not_gmail", "gagal"] %}<option value="{{ s }}" {{ "selected" if s == status }}>{{ s }}</option>{% endfor %}
+        </select>
+    </div>
+    <button class="btn btn-secondary" type="submit">Terapkan</button>
+</form>
+
+<div class="card mt-4 overflow-x-auto">
+    <div class="border-b border-line px-5 py-3"><h3 class="text-sm font-semibold">Perubahan data ({{ logs|length }} terakhir)</h3></div>
+    <table class="w-full min-w-[820px]">
+        <thead class="border-b border-line bg-canvas/50">
+            <tr>
+                <th class="th">Waktu</th>
+                <th class="th">Tabel</th>
+                <th class="th">Aksi</th>
+                <th class="th">Row / User</th>
+                <th class="th">Data lama</th>
+                <th class="th">Data baru</th>
+                <th class="th">DB user</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-line">
+            {% for log in logs %}
+                <tr>
+                    <td class="td whitespace-nowrap text-muted">{{ log.created_at|date("%Y-%m-%d %H:%M") }}</td>
+                    <td class="td font-medium">{{ log.table_name }}</td>
+                    <td class="td"><span class="badge">{{ log.action }}</span></td>
+                    <td class="td text-muted">#{{ log.row_id if log.row_id is not none else "-" }} · {{ log.user_id if log.user_id is not none else "-" }}</td>
+                    <td class="td"><pre class="max-w-[220px] overflow-x-auto text-[11px] text-muted">{{ log.old_data|pprint if log.old_data is not none else "-" }}</pre></td>
+                    <td class="td"><pre class="max-w-[220px] overflow-x-auto text-[11px] text-muted">{{ log.new_data|pprint if log.new_data is not none else "-" }}</pre></td>
+                    <td class="td text-muted">{{ log.db_user }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7">{{ ui.kosong("Belum ada audit", "Perubahan data akan tercatat otomatis oleh trigger database.") }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card mt-4 overflow-x-auto">
+    <div class="border-b border-line px-5 py-3"><h3 class="text-sm font-semibold">Log login ({{ logins|length }} terakhir)</h3></div>
+    <table class="w-full min-w-[760px]">
+        <thead class="border-b border-line bg-canvas/50">
+            <tr><th class="th">Waktu</th><th class="th">Email</th><th class="th">Status</th><th class="th">IP (terenkripsi)</th><th class="th">User agent (terenkripsi)</th></tr>
+        </thead>
+        <tbody class="divide-y divide-line">
+            {% for l in logins %}
+                <tr>
+                    <td class="td whitespace-nowrap text-muted">{{ l.created_at|date("%Y-%m-%d %H:%M") }}</td>
+                    <td class="td">{{ l.email|buka if l.email else "-" }}</td>
+                    <td class="td"><span class="badge">{{ l.status }}</span></td>
+                    <td class="td text-muted">{{ l.ip|buka if l.ip else "-" }}</td>
+                    <td class="td"><span class="block max-w-[260px] truncate text-muted">{{ l.user_agent|buka if l.user_agent else "-" }}</span></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5">{{ ui.kosong("Belum ada log login", "Setiap percobaan login Google dicatat di sini.") }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

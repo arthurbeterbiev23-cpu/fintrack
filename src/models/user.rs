@@ -1,8 +1,10 @@
 use laravel::auth::social::Provider;
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
-use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
+
+use crate::models::Role;
 
 #[model]
 #[derive(Authenticatable)]
@@ -19,8 +21,12 @@ pub struct User {
     pub provider: Option<Provider>,
     pub provider_id: Option<String>,
     pub last_login_at: Option<Timestamp>,
+    pub role_id: Option<u64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    #[belongs_to]
+    pub role: BelongsTo<Option<Role>>,
 }
 
 #[factory(User)]

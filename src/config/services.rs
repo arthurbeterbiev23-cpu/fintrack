@@ -14,3 +14,10 @@ pub struct Google {
     #[env("GOOGLE_CLIENT_SECRET")]
     pub client_secret: Option<String>,
 }
+
+/// Daftar email Gmail yang otomatis mendapat peran admin saat login.
+#[derive(Clone, Section)]
+pub struct Admin {
+    #[env("ADMIN_EMAILS", separator = ",")]
+    pub emails: Vec<String>,
+}

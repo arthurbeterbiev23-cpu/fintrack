@@ -64,7 +64,7 @@ pub async fn store(
             name: &form.name,
             event_date: form.event_date,
             budget_amount: form.budget_amount,
-            notes: form.notes.clone(),
+            notes: crate::services::keamanan::enkripsi_catatan(form.notes.clone()),
             status: GroupEventStatus::Planned,
         })
         .await?;
