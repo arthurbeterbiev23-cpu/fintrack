@@ -66,5 +66,5 @@ Selesai. `manifest.webmanifest`, service worker (`/sw.js`), halaman `offline.htm
 - Akun lama `budi@example.com` berperan user dan sengaja tidak bisa login.
 - Edit pengeluaran yang tertaut kegiatan ditolak dengan pesan; hapus lalu catat ulang.
 - Folder starter React/Inertia sudah dihapus; frontend hanya `resources/js/app.js` + `resources/css/app.css`, dengan Alpine, Chart.js, dan font lokal.
-- MySQL sekarang berjalan sebagai service Windows `FinTrackMySQL` (auto-start), bukan proses manual.
+- MySQL sekarang berjalan sebagai service Windows `FinTrackMySQL` (auto-start) dan sudah diverifikasi RUNNING lewat `sc query`, dengan 21 trigger serta data lama utuh. Jangan menekan Start MySQL di Laragon lagi: port 3306 dipegang service ini. Laragon tidak punya entri startup, jadi tidak ada rebutan saat boot.
 - Deploy online belum dijalankan ke VPS/domain; artefak Docker + Caddy + systemd sudah disiapkan di `deploy/`.

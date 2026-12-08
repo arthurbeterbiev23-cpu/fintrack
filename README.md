@@ -130,6 +130,8 @@ Folder `resources/views`, `public`, dan `storage` dibaca saat aplikasi berjalan,
 
 Artefak siap pakai ada di `deploy/`: Dockerfile multi-stage, `docker-compose.yml` (MySQL + app + queue + Caddy), `Caddyfile` untuk HTTPS otomatis, `.env.production.example`, dan unit systemd. Panduan langkah demi langkah: `deploy/README.md`.
 
+Panduan memilih hosting gratis — termasuk kenapa Netlify tidak bisa menjalankan aplikasi ini, opsi Oracle Cloud Always Free, dan Cloudflare Tunnel — ada di `docs/DEPLOY-ONLINE.md`.
+
 Deploy sebenarnya butuh VPS, domain, dan akses DNS yang hanya bisa kamu sediakan. Di mesin ini artefaknya sudah dibuat dan compose-nya tervalidasi struktur YAML-nya, tetapi belum dijalankan ke server publik.
 
 ## Menjalankan test
@@ -180,6 +182,7 @@ tests/             test HTTP dan test service
 
 - **`laravel: command not found`** — Laravel CLI belum ada di PATH. Buka terminal baru atau tambahkan folder instalasinya ke PATH.
 - **Error koneksi database** — MySQL belum dinyalakan atau `DATABASE_URL` salah. Pastikan database `fintrack` sudah dibuat.
+- **MySQL tidak mau start / port 3306 sudah dipakai** — di mesin ini MySQL dikelola service Windows `FinTrackMySQL` (auto-start). Cek `sc query FinTrackMySQL`; jangan menekan Start MySQL di Laragon karena port 3306 sudah dipegang service.
 - **`link.exe not found` saat kompilasi** — pasang Microsoft C++ Build Tools.
 - **Port 8000 sudah dipakai** — hentikan proses lain atau jalankan `laravel dev` dengan port berbeda.
 - **Halaman blank / aset 404** — jalankan `npm run build` (mode produksi) atau pastikan Vite berjalan saat `laravel dev`.

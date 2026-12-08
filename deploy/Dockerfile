@@ -6,7 +6,7 @@ RUN npm ci
 COPY vite.config.ts tsconfig.json ./
 COPY resources ./resources
 COPY public ./public
-RUN npm run build
+RUN rm -f public/hot && npm run build
 
 FROM rust:1.100-bookworm AS builder
 WORKDIR /app

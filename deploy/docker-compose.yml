@@ -5,13 +5,13 @@ services:
     environment:
       MYSQL_DATABASE: fintrack
       MYSQL_USER: fintrack
-      MYSQL_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di .env.production}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?isi DB_ROOT_PASSWORD di .env.production}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di deploy/.env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?isi DB_ROOT_PASSWORD di deploy/.env}
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -u root --silent"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -51,7 +51,7 @@ services:
     image: caddy:2-alpine
     restart: unless-stopped
     environment:
-      DOMAIN: ${DOMAIN:?isi DOMAIN di .env.production}
+      DOMAIN: ${DOMAIN:?isi DOMAIN di deploy/.env}
     ports:
       - "80:80"
       - "443:443"

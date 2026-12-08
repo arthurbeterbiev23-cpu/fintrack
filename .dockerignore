@@ -1,0 +1,19 @@
+# Jangan kirim build lokal, secret, dan node_modules ke konteks Docker.
+.git
+.github
+.agents
+target
+node_modules
+.vite
+.env
+.env.*
+!.env.example
+deploy/.env
+public/build
+public/hot
+public/dist
+storage/logs
+tests
+docs
+AGENTS.md
+README.md
