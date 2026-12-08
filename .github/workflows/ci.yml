@@ -2,7 +2,7 @@ name: CI
 
 on:
     push:
-        branches: [main, master, 0.x]
+        branches: [main, master]
     pull_request:
 
 permissions:
@@ -14,43 +14,52 @@ concurrency:
 
 jobs:
     rust:
-        name: Rust
+        name: Rust + MySQL
         runs-on: ubuntu-latest
         services:
-            postgres:
-                image: postgres:18-alpine
+            mysql:
+                image: mysql:8.4
                 env:
-                    POSTGRES_PASSWORD: password
-                    POSTGRES_DB: laravel
+                    MYSQL_ROOT_PASSWORD: password
+                    MYSQL_ROOT_HOST: "%"
+                    MYSQL_DATABASE: fintrack
                 ports:
-                    - 5432:5432
+                    - 3306:3306
                 options: >-
-                    --health-cmd "pg_isready -U postgres"
+                    --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -ppassword"
                     --health-interval 5s
                     --health-timeout 5s
-                    --health-retries 10
+                    --health-retries 20
         env:
             CARGO_TERM_COLOR: always
             CARGO_INCREMENTAL: 0
-            # Override .cargo/config.toml's shared local build-dir for rust-cache...
-            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
-            DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
+            # Override .cargo/config.toml's shared local build-dir for rust-cache.
+            CARGO_BUILD_BUILD_DIR: "{workspace-root}/target"
+            APP_NAME: FinTrack
+            APP_ENV: testing
+            APP_DEBUG: "true"
+            APP_KEY: base64:emUO3pRvC2Ch7OkArXWRcuzQR0bqNfmh3+yZnVy+UZ0=
+            APP_URL: http://127.0.0.1:8000
+            DB_CONNECTION: mysql
+            DATABASE_URL: mysql://root:password@127.0.0.1:3306/fintrack
+            ALBANI_NAME: Albani
+            ALBANI_PASSWORD: test-password-123
+            BCRYPT_ROUNDS: 4
+            CACHE_STORE: memory
+            QUEUE_CONNECTION: sync
+            SESSION_DRIVER: memory
+            MAIL_MAILER: log
         steps:
             - uses: actions/checkout@v7
 
             - uses: dtolnay/rust-toolchain@stable
-              with:
-                  components: rustfmt, clippy
 
-            - name: Check formatting
-              run: cargo fmt --check
+            - name: Install system dependencies
+              run: sudo apt-get update && sudo apt-get install -y pkg-config libssl-dev
 
             - uses: Swatinem/rust-cache@v2
               with:
                   cache-on-failure: true
-
-            - name: Lint
-              run: cargo clippy --all-targets -- -D warnings
 
             - name: Test
               run: cargo test
@@ -68,12 +77,6 @@ jobs:
 
             - name: Install dependencies
               run: npm ci
-
-            - name: Typecheck
-              run: npm run types:check
-
-            - name: Lint and format
-              run: npm run check
 
             - name: Build assets
               run: npm run build

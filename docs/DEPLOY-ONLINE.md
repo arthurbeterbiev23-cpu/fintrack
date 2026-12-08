@@ -6,6 +6,18 @@ FinTrack bukan situs statis. Aplikasi ini adalah **server Rust yang hidup terus*
 
 Memaksakan Netlify berarti menulis ulang backend ke Functions, memindahkan database ke Postgres, dan kehilangan trigger/queue/session. Itu proyek baru, bukan deploy.
 
+## GitHub dan Azure for Students (tanpa kartu)
+
+GitHub bukan tempat menjalankan server. GitHub Pages hanya menyajikan file statis; GitHub Actions hanya menjalankan build/test/deploy. Untuk FinTrack, GitHub berguna sebagai repo + CI/CD.
+
+Kalau kamu mahasiswa aktif, GitHub Student Pack memberi **Azure for Students**: $100 kredit (12 bulan) dan 750 jam/bulan VM Linux B1s (1 GB RAM) selama 12 bulan, tanpa kartu kredit. Alur yang cocok:
+
+1. Repo private di GitHub; Actions menjalankan test dan build image Docker ke GHCR.
+2. VM Azure Ubuntu 24.04 menarik image dan menjalankan `docker compose up -d`.
+3. Port 80/443 dibuka di Network Security Group.
+
+B1s hanya 1 GB RAM; tambahkan swap 2 GB atau pakai sebagian kredit $100 untuk VM B2s (4 GB) saat build. GitHub Codespaces bisa untuk demo, tetapi berhenti saat idle dan bukan untuk produksi.
+
 ## Opsi gratis yang masuk akal
 
 ### A. Oracle Cloud Always Free — rekomendasi (selalu online)
