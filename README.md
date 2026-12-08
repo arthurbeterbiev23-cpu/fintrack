@@ -16,7 +16,7 @@ Aplikasi web pengelolaan keuangan pribadi untuk mahasiswa dengan uang saku terba
 - Laporan bulanan/tahunan/rentang tanggal dengan grafik lokal dan ekspor CSV (UTF-8 BOM, sel aman dari formula injection).
 - Pengaturan tanggal uang saku dan harga rokok default.
 - Isolasi data per pengguna; semua query dibatasi `user_id`.
-- **Login hanya lewat akun Google Gmail.** Tidak ada kata sandi yang disimpan; identitas Google (`provider`, `provider_id`), email, dan waktu login terakhir tersimpan di tabel `users`. Sesi disimpan di database.
+- **Login hanya lewat akun Google Gmail.** Tidak ada form kata sandi; identitas Google (`provider`, `provider_id`), email, dan waktu login terakhir tersimpan di tabel `users`. Sesi disimpan di database.
 
 ## Persyaratan
 
