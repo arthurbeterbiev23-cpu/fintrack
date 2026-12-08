@@ -27,29 +27,20 @@ Oracle memberikan resource Always Free tanpa batas waktu: 2 OCPU + 12 GB RAM (Am
    ```sh
    ssh -i ~/.ssh/id_ed25519 ubuntu@IP_PUBLIK
    ```
-5. Buka firewall Ubuntu. Oracle Ubuntu memakai iptables; jalankan:
-   ```sh
-   sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-   sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
-   sudo apt update && sudo apt install -y iptables-persistent
-   sudo netfilter-persistent save
-   ```
-   Jika memakai ufw: `sudo ufw allow 80,443/tcp`.
-6. Pasang Docker dan Git:
-   ```sh
-   sudo apt install -y docker.io docker-compose-v2 git curl
-   sudo systemctl enable --now docker
-   sudo usermod -aG docker "$USER"
-   newgrp docker
-   ```
-7. Ambil kode proyek (pilih salah satu):
+5. Ambil kode proyek (pilih salah satu):
    ```sh
    git clone <URL-REPO> fintrack
    # atau dari komputer lokal: scp -r C:/fintrack ubuntu@IP_PUBLIK:~/fintrack
    ```
-8. Siapkan konfigurasi:
+6. Pasang Docker + buka port 80/443:
    ```sh
-   cd fintrack/deploy
+   cd ~/fintrack
+   bash deploy/oracle-setup.sh
+   ```
+   Script memasang Docker/Compose/Git, mengaktifkan Docker, membuka port 80/443 di iptables (dan ufw bila aktif), lalu menyimpan aturannya. Setelah script selesai, logout lalu login lagi agar grup `docker` aktif.
+7. Siapkan konfigurasi:
+   ```sh
+   cd deploy
    cp .env.production.example .env
    nano .env
    ```
@@ -59,14 +50,14 @@ Oracle memberikan resource Always Free tanpa batas waktu: 2 OCPU + 12 GB RAM (Am
    - `DOMAIN=IP_PUBLIK.sslip.io` (sslip.io gratis, tanpa beli domain)
    - `DB_PASSWORD` dan `DB_ROOT_PASSWORD` — huruf/angka saja
    - `ALBANI_PASSWORD` — kata sandi akun utama
-9. Build, migrasi, jalankan:
+8. Build, migrasi, jalankan:
    ```sh
    docker compose build
    docker compose run --rm app ./fintrack migrate --force
    docker compose up -d
    docker compose ps
    ```
-10. Buka `https://IP_PUBLIK.sslip.io`. Caddy meminta sertifikat HTTPS otomatis. Jika gagal, cek port 80/443 di Security List dan firewall.
+9. Buka `https://IP_PUBLIK.sslip.io`. Caddy meminta sertifikat HTTPS otomatis. Jika gagal, cek port 80/443 di Security List dan firewall.
 
 Update aplikasi:
 ```sh
