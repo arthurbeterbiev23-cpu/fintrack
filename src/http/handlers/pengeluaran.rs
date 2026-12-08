@@ -262,7 +262,7 @@ pub async fn edit(
     user: Authenticated<User>,
     Params(id): Params<u64>,
 ) -> laravel::Result<View> {
-    let mut transaksi =
+    let transaksi =
         dukungan::transaksi_milik(user.id, id, TransactionKind::Expense).await?;
     let dompet = dukungan::semua_dompet(user.id).await?;
     let kategori = dukungan::semua_kategori(user.id, CategoryKind::Expense).await?;
@@ -293,6 +293,18 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     let mut transaksi =
         dukungan::transaksi_milik(user.id, id, TransactionKind::Expense).await?;
+
+    // Pengeluaran yang tertaut kegiatan dipecah otomatis menjadi dua baris.
+    // Mengubah satu baris saja akan merusak pembagian, jadi arahkan ke hapus+catat ulang.
+    if transaksi.group_event_id.is_some() {
+        let mut errors = laravel::validation::InvalidInput::new();
+        errors.add(
+            "name",
+            "Pengeluaran kegiatan tidak bisa diubah langsung. Hapus lalu catat ulang agar pemecahan Dana Kelompok dan Uang Saku dihitung ulang.",
+        );
+        return Err(errors.into());
+    }
+
     let kategori =
         dukungan::kategori(user.id, form.category_id, CategoryKind::Expense).await?;
     let dompet = dukungan::dompet(user.id, form.source_wallet_id).await?;

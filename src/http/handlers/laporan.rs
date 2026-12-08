@@ -3,7 +3,9 @@ use laravel::time::civil::Date;
 use laravel::view::View;
 use serde::Serialize;
 
-use crate::models::{Transaction, TransactionKind, User};
+use crate::models::{
+    InvestmentTransaction, SavingsKind, SavingsTransaction, Transaction, TransactionKind, User,
+};
 use crate::services::{buku, format, waktu};
 
 #[laravel::query]
@@ -175,6 +177,52 @@ pub async fn index(
 
     let anggaran = buku::anggaran_bulan(user.id, tahun_akhir, bulan_akhir).await?;
 
+    // Perkembangan tabungan (kumulatif) dan modal investasi, 6 bulan terakhir.
+    let mut tabungan_seri = Kurva {
+        label: Vec::new(),
+        nilai: Vec::new(),
+    };
+    let mut investasi_seri = Kurva {
+        label: Vec::new(),
+        nilai: Vec::new(),
+    };
+
+    for mundur in (0..6).rev() {
+        let (t, b) = buku::bulan_mundur(tahun_akhir, bulan_akhir, mundur);
+        let akhir = waktu::akhir_bulan(t, b);
+
+        let masuk: Option<i64> = SavingsTransaction::query()
+            .filter(
+                SavingsTransaction::user_id.eq(user.id)
+                    & SavingsTransaction::kind.eq(SavingsKind::Deposit)
+                    & SavingsTransaction::transaction_date.le(akhir),
+            )
+            .sum(SavingsTransaction::amount)
+            .await?;
+        let keluar: Option<i64> = SavingsTransaction::query()
+            .filter(
+                SavingsTransaction::user_id.eq(user.id)
+                    & SavingsTransaction::kind.eq(SavingsKind::Withdrawal)
+                    & SavingsTransaction::transaction_date.le(akhir),
+            )
+            .sum(SavingsTransaction::amount)
+            .await?;
+
+        let modal: Option<i64> = InvestmentTransaction::query()
+            .filter(
+                InvestmentTransaction::user_id.eq(user.id)
+                    & InvestmentTransaction::purchase_date.le(akhir),
+            )
+            .sum(InvestmentTransaction::amount)
+            .await?;
+
+        tabungan_seri.label.push(format!("{} {}", waktu::label_bulan(b), t));
+        tabungan_seri.nilai.push(masuk.unwrap_or(0) - keluar.unwrap_or(0));
+
+        investasi_seri.label.push(format!("{} {}", waktu::label_bulan(b), t));
+        investasi_seri.nilai.push(modal.unwrap_or(0));
+    }
+
     Ok(view(
         "laporan.index",
         data! {
@@ -195,6 +243,8 @@ pub async fn index(
             kategori_seri,
             aplikasi,
             anggaran,
+            tabungan_seri,
+            investasi_seri,
         },
     ))
 }

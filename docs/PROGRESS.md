@@ -50,19 +50,19 @@ Selesai. Laporan bulanan/tahunan/rentang, tiga grafik Chart.js lokal, anggaran v
 
 ### Fase 7 — Pengujian dan dokumentasi
 Sebagian besar selesai.
-- `cargo test` lulus 24 test: auth/login (8), api (1), format (3), keamanan (5), keuangan (5), onboarding (1), welcome (1). Cakupan: login benar/salah, akun non-admin ditolak, route Google/register mati, logout, halaman butuh login, isolasi antar pengguna termasuk 404 saat ubah data orang lain, saldo, transfer bukan pengeluaran, anggaran lintas dompet, progres tabungan, investasi tanpa double counting, RBAC, trigger audit, enkripsi catatan, dan enkripsi log login.
+- `cargo test` lulus 26 test: auth/login (8), api (1), format (3), keamanan (5), keuangan (5), kegiatan (1), onboarding (1), pwa (1), welcome (1). Cakupan: login benar/salah, akun non-admin ditolak, route Google/register mati, logout, halaman butuh login, isolasi antar pengguna termasuk 404 saat ubah data orang lain, saldo, transfer bukan pengeluaran, anggaran lintas dompet, progres tabungan, investasi tanpa double counting, pemecahan pengeluaran kegiatan, RBAC, trigger audit, enkripsi catatan, enkripsi log login, dan aset PWA.
 - Verifikasi manual di browser: pemasukan Rp400.000 → pengeluaran rokok Rp36.000 → kegiatan Rp50.000 diterima lalu pengeluaran Rp60.000 terpecah menjadi Rp50.000 Dana Kelompok + Rp10.000 Uang Saku → setoran tabungan Rp50.000 → pembelian investasi Rp25.000 → laporan dan CSV. Angka dashboard, anggaran, dan saldo cocok.
 - Salin anggaran otomatis diverifikasi: membuka Januari 2027 menyalin anggaran Desember 2026.
 - `npm run build` dan `cargo build --release` berhasil.
-- README lengkap (instalasi, login, keamanan database, backup, error umum).
-- Belum ada test otomatis untuk pemecahan transaksi kegiatan lewat HTTP (diverifikasi manual).
+- README lengkap (instalasi, login, PWA, keamanan database, backup, error umum).
+
+### Fase 8 — PWA (opsional)
+Selesai. `manifest.webmanifest`, service worker (`/sw.js`), halaman `offline.html`, ikon 192/512/maskable, dan pendaftaran service worker. Aset statis di-cache; halaman login/keuangan tidak di-cache. Font Instrument Sans dibundel lokal lewat `@fontsource-variable/instrument-sans`.
 
 ## Yang belum / catatan
 
 - Kredensial Google OAuth sudah tidak dipakai; route `/auth/google/*` dimatikan.
 - Password akun utama dibuat dari `ALBANI_PASSWORD` di `.env` saat migration. Mengubah `.env` setelahnya tidak mengganti hash; perlu command reset atau update manual di database.
 - Akun lama `budi@example.com` (verifikasi manual) berperan user dan sengaja tidak bisa login.
-- PWA (Fase 8 opsional) belum dikerjakan.
-- Font lokal belum dibundel; antarmuka memakai system font stack.
-- Edit pengeluaran yang tertaut kegiatan tidak menghitung ulang pemecahan; gunakan hapus lalu catat ulang bila perlu.
+- Edit pengeluaran yang tertaut kegiatan sengaja ditolak dengan pesan; hapus lalu catat ulang agar pemecahan dihitung ulang.
 - Folder starter React/Inertia tidak dihapus (menunggu persetujuan), tetapi tidak dipakai lagi: Vite hanya membangun `resources/js/app.js` dan `resources/css/app.css`.

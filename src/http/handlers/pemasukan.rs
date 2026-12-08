@@ -137,7 +137,7 @@ pub async fn edit(
     user: Authenticated<User>,
     Params(id): Params<u64>,
 ) -> laravel::Result<View> {
-    let mut transaksi =
+    let transaksi =
         dukungan::transaksi_milik(user.id, id, TransactionKind::Income).await?;
     let dompet = dukungan::semua_dompet(user.id).await?;
     let kategori = dukungan::semua_kategori(user.id, CategoryKind::Income).await?;

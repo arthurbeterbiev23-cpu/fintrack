@@ -15,6 +15,7 @@ Aplikasi web pengelolaan keuangan pribadi untuk mahasiswa dengan uang saku terba
 - Investasi reksadana manual: modal, nilai terkini manual, untung/rugi, dan saran tahap berikutnya (tanpa data NAB palsu).
 - Laporan bulanan/tahunan/rentang tanggal dengan grafik lokal dan ekspor CSV (UTF-8 BOM, sel aman dari formula injection).
 - Pengaturan tanggal uang saku dan harga rokok default.
+- **PWA**: bisa dipasang ke home screen, manifest + service worker lokal, halaman offline, ikon 192/512, dan font Instrument Sans dibundel lokal.
 - Isolasi data per pengguna; semua query dibatasi `user_id`.
 - **Login nama + kata sandi** untuk akun utama (default `Albani`, dibuat dari `.env`). Password disimpan sebagai hash bcrypt di tabel `users`, bukan plaintext. Tidak ada register publik.
 - **RBAC** (`roles`, `permissions`, `permission_role`), **audit log** yang diisi 21 TRIGGER MySQL, dan **enkripsi AES-256** untuk catatan transaksi serta PII log login.
@@ -89,6 +90,10 @@ Aturan login:
 - percobaan login dibatasi 5 kali per menit per IP;
 - setiap percobaan (sukses/gagal) dicatat di `login_logs`, IP dan user agent dienkripsi;
 - tidak ada route `/register` maupun login Google.
+
+## PWA (pasang di HP/laptop)
+
+Buka aplikasi di browser, lalu pilih **Install app / Tambahkan ke layar utama**. Service worker hanya menyimpan aset statis (CSS/JS/ikon) dan halaman `offline.html`; halaman yang butuh login tidak pernah di-cache agar data tidak bocor. Karena server berjalan lokal, data tetap butuh koneksi ke server FinTrack.
 
 ## Keamanan database: RBAC, trigger, audit, enkripsi
 

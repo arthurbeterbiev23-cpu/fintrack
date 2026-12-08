@@ -83,6 +83,19 @@
     </div>
 </div>
 
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="card-pad">
+        <h3 class="text-sm font-semibold">Perkembangan tabungan</h3>
+        <p class="mt-1 text-xs text-muted">Saldo tabungan kumulatif, enam bulan terakhir.</p>
+        <div class="mt-3 h-56"><canvas id="grafikTabungan"></canvas></div>
+    </div>
+    <div class="card-pad">
+        <h3 class="text-sm font-semibold">Perkembangan modal investasi</h3>
+        <p class="mt-1 text-xs text-muted">Total pembelian reksadana kumulatif, enam bulan terakhir.</p>
+        <div class="mt-3 h-56"><canvas id="grafikInvestasi"></canvas></div>
+    </div>
+</div>
+
 <div class="card mt-4 overflow-x-auto">
     <div class="border-b border-line px-5 py-3"><h3 class="text-sm font-semibold">Pengeluaran per kategori</h3></div>
     <table class="w-full min-w-[420px]">
@@ -106,6 +119,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const seri = {{ seri|js }};
     const kategori = {{ kategori_seri|js }};
     const kumulatif = {{ aplikasi|js }};
+    const tabungan = {{ tabungan_seri|js }};
+    const investasi = {{ investasi_seri|js }};
     const rp = (n) => "Rp" + new Intl.NumberFormat("id-ID").format(n);
 
     const arus = document.getElementById("grafikArus");
@@ -119,6 +134,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const elKu = document.getElementById("grafikKumulatif");
     if (elKu) new Chart(elKu, { type: "line", data: { labels: kumulatif.label, datasets: [{ label: "Arus kas", data: kumulatif.nilai, borderColor: "#1F3D2E", backgroundColor: "rgba(31,61,46,0.10)", fill: true, tension: 0.25, pointRadius: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => rp(c.raw) } } }, scales: { y: { ticks: { callback: rp } } } } });
+
+    const elTab = document.getElementById("grafikTabungan");
+    if (elTab) new Chart(elTab, { type: "line", data: { labels: tabungan.label, datasets: [{ label: "Tabungan", data: tabungan.nilai, borderColor: "#2E7D4F", backgroundColor: "rgba(46,125,79,0.10)", fill: true, tension: 0.25, pointRadius: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => rp(c.raw) } } }, scales: { y: { beginAtZero: true, ticks: { callback: rp } } } } });
+
+    const elInv = document.getElementById("grafikInvestasi");
+    if (elInv) new Chart(elInv, { type: "line", data: { labels: investasi.label, datasets: [{ label: "Modal", data: investasi.nilai, borderColor: "#B7791F", backgroundColor: "rgba(183,121,31,0.10)", fill: true, tension: 0.25, pointRadius: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => rp(c.raw) } } }, scales: { y: { beginAtZero: true, ticks: { callback: rp } } } } });
 });
 </script>
 {% endblock %}
