@@ -12,8 +12,26 @@
 # Vite SSR bundle
 /bootstrap/ssr
 
-# Local environment
+# Local environment (semua variasi .env, kecuali file contoh)
 .env
-.env.production
+/.env.*
+!/.env.example
 deploy/.env
+deploy/.env.*
+!deploy/.env.production.example
 /.cargo/config.local.toml
+
+# Dump / backup database (berisi data pribadi)
+*.sql
+*.sql.gz
+
+# Log dan file sementara
+*.log
+*.bak
+
+# File OS dan editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.idea/
+.vscode/
