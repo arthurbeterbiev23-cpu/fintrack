@@ -18,9 +18,6 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table
                 .index(["user_id", "investment_id", "purchase_date"])
                 .name("investment_tx_user_product_date_index");
-            table.engine("InnoDB");
-            table.charset("utf8mb4");
-            table.collation("utf8mb4_unicode_ci");
         })
         .await
 }

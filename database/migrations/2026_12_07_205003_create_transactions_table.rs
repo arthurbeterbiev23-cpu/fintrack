@@ -21,9 +21,6 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.index(["user_id", "transaction_date"]);
             table.index(["user_id", "type", "transaction_date"]);
             table.index(["category_id", "transaction_date"]);
-            table.engine("InnoDB");
-            table.charset("utf8mb4");
-            table.collation("utf8mb4_unicode_ci");
         })
         .await
 }

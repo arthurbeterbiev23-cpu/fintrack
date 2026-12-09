@@ -1,17 +1,15 @@
 services:
-  mysql:
-    image: mysql:8.4
+  postgres:
+    image: postgres:17
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: fintrack
-      MYSQL_USER: fintrack
-      MYSQL_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di deploy/.env}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?isi DB_ROOT_PASSWORD di deploy/.env}
-    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+      POSTGRES_DB: fintrack
+      POSTGRES_USER: fintrack
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di deploy/.env}
     volumes:
-      - mysql-data:/var/lib/mysql
+      - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -u root --silent"]
+      test: ["CMD-SHELL", "pg_isready -U fintrack -d fintrack"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -23,9 +21,9 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: mysql://fintrack:${DB_PASSWORD}@mysql:3306/fintrack
+      DATABASE_URL: postgres://fintrack:${DB_PASSWORD}@postgres:5432/fintrack?sslmode=disable
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
     expose:
       - "8000"
@@ -39,9 +37,9 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: mysql://fintrack:${DB_PASSWORD}@mysql:3306/fintrack
+      DATABASE_URL: postgres://fintrack:${DB_PASSWORD}@postgres:5432/fintrack?sslmode=disable
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
     command: ["./fintrack", "queue:work"]
     volumes:
@@ -63,7 +61,7 @@ services:
       - app
 
 volumes:
-  mysql-data:
+  postgres-data:
   app-storage:
   caddy-data:
   caddy-config:

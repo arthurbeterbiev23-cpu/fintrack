@@ -14,19 +14,18 @@ concurrency:
 
 jobs:
     rust:
-        name: Rust + MySQL
+        name: Rust + PostgreSQL
         runs-on: ubuntu-latest
         services:
-            mysql:
-                image: mysql:8.4
+            postgres:
+                image: postgres:17
                 env:
-                    MYSQL_ROOT_PASSWORD: password
-                    MYSQL_ROOT_HOST: "%"
-                    MYSQL_DATABASE: fintrack
+                    POSTGRES_PASSWORD: password
+                    POSTGRES_DB: fintrack
                 ports:
-                    - 3306:3306
+                    - 5432:5432
                 options: >-
-                    --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -ppassword"
+                    --health-cmd "pg_isready -U postgres -d fintrack"
                     --health-interval 5s
                     --health-timeout 5s
                     --health-retries 20
@@ -40,8 +39,9 @@ jobs:
             APP_DEBUG: "true"
             APP_KEY: base64:emUO3pRvC2Ch7OkArXWRcuzQR0bqNfmh3+yZnVy+UZ0=
             APP_URL: http://127.0.0.1:8000
-            DB_CONNECTION: mysql
-            DATABASE_URL: mysql://root:password@127.0.0.1:3306/fintrack
+            DB_CONNECTION: postgres
+            DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/fintrack
+            DB_MAX_CONNECTIONS: 10
             ALBANI_NAME: Albani
             ALBANI_PASSWORD: test-password-123
             BCRYPT_ROUNDS: 4

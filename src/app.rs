@@ -21,6 +21,9 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/up");
         })
         .with_middleware(|middleware, _| {
+            // Railway mengakhiri HTTPS di edge; percayai proxy agar skema URL,
+            // cookie, dan IP klien terbaca benar.
+            middleware.trust_proxies(["*"]);
             middleware.web(|web| {
                 web.append(example_middleware);
             });

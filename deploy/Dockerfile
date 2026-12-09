@@ -26,7 +26,10 @@ COPY --from=builder /app/database ./database
 COPY --from=builder /app/resources/views ./resources/views
 COPY --from=assets /app/public ./public
 RUN mkdir -p storage && chown -R fintrack:fintrack storage
+# Container harus menerima koneksi dari luar, bukan hanya loopback.
+ENV SERVER_HOST=0.0.0.0 \
+    SERVER_PORT=8000
 USER fintrack
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=3s --start-period=10s CMD curl -fsS http://127.0.0.1:8000/up || exit 1
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s CMD sh -c 'curl -fsS "http://127.0.0.1:${PORT:-8000}/up" || exit 1'
 CMD ["./fintrack"]

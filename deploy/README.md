@@ -21,7 +21,7 @@ Isi `.env`:
 
 - `APP_KEY`: hasilkan nilai acak panjang, misalnya `openssl rand -base64 48`.
 - `APP_URL` dan `DOMAIN`: domain HTTPS kamu.
-- `DB_PASSWORD`, `DB_ROOT_PASSWORD`: kata sandi kuat.
+- `DB_PASSWORD`: kata sandi database yang kuat (huruf/angka saja agar aman di URL).
 - `ALBANI_PASSWORD`: kata sandi akun utama.
 
 Jangan commit `deploy/.env`. File itu sudah diabaikan git lewat `.gitignore`.
@@ -33,7 +33,7 @@ docker compose build
 docker compose run --rm app ./fintrack migrate --force
 ```
 
-Migration membuat database, 21 trigger audit, akun Albani, dan data awal.
+Migration membuat tabel, 21 trigger audit PostgreSQL, akun Albani, dan data awal.
 
 ## 4. Jalankan
 
@@ -56,13 +56,13 @@ docker compose up -d
 ## 6. Backup
 
 ```sh
-docker compose exec mysql mysqldump -u root -p"$DB_ROOT_PASSWORD" fintrack > backup-$(date +%F).sql
+docker compose exec postgres pg_dump -U fintrack -d fintrack > backup-$(date +%F).sql
 ```
 
 Restore:
 
 ```sh
-docker compose exec -T mysql mysql -u root -p"$DB_ROOT_PASSWORD" fintrack < backup.sql
+docker compose exec -T postgres psql -U fintrack -d fintrack < backup.sql
 ```
 
 Simpan juga `APP_KEY` di tempat aman. Tanpa kunci itu, catatan transaksi yang terenkripsi tidak bisa dibuka.

@@ -35,7 +35,7 @@ Aturan kerja yang berlaku di semua fase:
 - Zona waktu: Laravel Rust 0.2.0 tidak punya pengaturan timezone global, dan jam internal serta kolom waktu di database memakai UTC. Tanggal transaksi disimpan sebagai tanggal (`DATE`) pilihan pengguna. Untuk "hari ini", batas bulan, dan tampilan jam, pakai satu helper `waktu` yang mengonversi ke `Asia/Jakarta` secara eksplisit. Format uang `Rp1.000.000` lewat satu fungsi pemformat (filter Jinja `rupiah`) yang dipakai di semua view.
 - Uang disimpan dan dihitung sebagai **bilangan bulat rupiah** (tipe integer besar di database, `i64` di Rust). Rupiah tidak memakai sen dan **tidak boleh** memakai `f32` atau `f64`.
 - Menjalankan: `laravel dev` (aplikasi, queue worker, dan Vite sekaligus) di `127.0.0.1:8000`. Untuk mode produksi lokal: `npm run build` lalu `cargo run --release`. Folder `resources/views` dibaca saat aplikasi berjalan (tidak ditanam di program), jadi harus tetap berada di samping program.
-- Testing: `#[laravel::test]`. Dengan MySQL/MariaDB, `refresh_database` tidak berjalan di memori: ia membuat salinan database bernomor (misalnya `fintrack_1`) di server yang berjalan, jadi pengguna database di `.env` harus punya hak `CREATE DATABASE`. Cari cara menjalankannya di panduan Testing.
+- Testing: `#[laravel::test]`. Dengan PostgreSQL, `refresh_database` tidak berjalan di memori: ia membuat salinan database bernomor (misalnya `fintrack_1`) di server yang berjalan, jadi pengguna database di `.env` harus punya hak `CREATEDB`. Supabase biasanya tidak mengizinkan pembuatan database baru, jadi jalankan test terhadap PostgreSQL lokal. Cari cara menjalankannya di panduan Testing.
 
 ## A3. Kondisi keuangan pengguna (konfigurasi awal, bukan nilai terkunci)
 
@@ -181,11 +181,11 @@ Arah: modern minimalist fintech, editorial yang bersih, desktop-first tapi benar
 
 **Data awal:** hanya data awal akun (kategori, dompet, anggaran, target). Jangan membuat transaksi palsu. Hapus seeder bawaan starter yang membuat akun `Test User`, dan jangan membuat akun demo dengan kata sandi bawaan. Jika ada data demo, tandai jelas sebagai simulasi dan jangan dicampur dengan data asli.
 
-**Backup.** Data ada di server MySQL/MariaDB lokal, jadi backup dilakukan lewat phpMyAdmin (menu Export, format SQL) atau perintah `mysqldump`. Jangan membuat console command backup sendiri dan jangan membuat tombol unduh dump database di halaman web. Jelaskan di README langkah backup lewat phpMyAdmin beserta cara menyalin hasilnya ke flashdisk atau penyimpanan cloud.
+**Backup.** Data ada di PostgreSQL (Supabase di produksi), jadi backup dilakukan lewat Dashboard Supabase (Database → Backups) atau perintah `pg_dump` dengan connection string Session pooler. Jangan membuat console command backup sendiri dan jangan membuat tombol unduh dump database di halaman web. Jelaskan di README langkah backup beserta cara menyalin hasilnya ke flashdisk atau penyimpanan cloud.
 
 ## A8. Standar aplikasi dinyatakan selesai
 
-- Berjalan dengan Laravel Rust (versi dicatat), memakai MySQL/MariaDB, dan memakai Tailwind CSS.
+- Berjalan dengan Laravel Rust (versi dicatat), memakai PostgreSQL (Supabase), dan memakai Tailwind CSS.
 - Authentication berfungsi, dan data antar pengguna terisolasi.
 - Semua CRUD berjalan, semua nominal akurat (bilangan bulat, tanpa floating point).
 - Anggaran bisa diubah, dan Dana Kelompok terpisah dari Uang Saku.

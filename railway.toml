@@ -1,0 +1,13 @@
+# Konfigurasi deploy Railway untuk FinTrack.
+# Build memakai Dockerfile yang sudah ada; migrasi dijalankan sebelum server start.
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "deploy/Dockerfile"
+
+[deploy]
+startCommand = "sh -c 'export SERVER_PORT=\"${PORT:-8000}\"; ./fintrack migrate --force && exec ./fintrack'"
+healthcheckPath = "/up"
+healthcheckTimeout = 300
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10

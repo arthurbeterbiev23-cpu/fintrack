@@ -11,9 +11,6 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.big_integer("current_value").nullable();
             table.timestamps();
             table.index(["user_id", "name"]);
-            table.engine("InnoDB");
-            table.charset("utf8mb4");
-            table.collation("utf8mb4_unicode_ci");
         })
         .await
 }

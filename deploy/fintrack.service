@@ -1,6 +1,6 @@
 [Unit]
 Description=FinTrack
-After=network.target mysql.service
+After=network.target postgresql.service
 
 [Service]
 Type=simple

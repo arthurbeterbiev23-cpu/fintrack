@@ -2,9 +2,9 @@
 
 ## Kenapa Netlify tidak bisa
 
-FinTrack bukan situs statis. Aplikasi ini adalah **server Rust yang hidup terus** (Laravel Rust) yang merender template Jinja dan berbicara ke **MySQL** dengan 21 trigger audit. Netlify hanya menyajikan file statis dan Netlify Functions berdurasi pendek (JavaScript/TypeScript/Go); Netlify tidak bisa menjalankan proses server Rust, tidak menyediakan MySQL, dan Netlify DB adalah PostgreSQL. Jadi ini bukan soal salah setting — arsitekturnya memang tidak cocok.
+FinTrack bukan situs statis. Aplikasi ini adalah **server Rust yang hidup terus** (Laravel Rust) yang merender template Jinja dan berbicara ke **PostgreSQL** (Supabase) dengan 21 trigger audit. Netlify hanya menyajikan file statis dan Netlify Functions berdurasi pendek (JavaScript/TypeScript/Go); Netlify tidak bisa menjalankan proses server Rust. Netlify DB memang PostgreSQL, tetapi itu tidak menyelesaikan masalah server; aplikasi juga butuh trigger, queue, dan session. Jadi ini bukan soal salah setting — arsitekturnya memang tidak cocok.
 
-Memaksakan Netlify berarti menulis ulang backend ke Functions, memindahkan database ke Postgres, dan kehilangan trigger/queue/session. Itu proyek baru, bukan deploy.
+Memaksakan Netlify berarti menulis ulang backend ke Functions, memindahkan database ke layanan yang cocok dengan Functions, dan kehilangan trigger/queue/session. Itu proyek baru, bukan deploy.
 
 ## GitHub dan Azure for Students (tanpa kartu)
 
@@ -20,9 +20,11 @@ B1s hanya 1 GB RAM; tambahkan swap 2 GB atau pakai sebagian kredit $100 untuk VM
 
 ## Opsi gratis yang masuk akal
 
+Panduan khusus **Railway + Supabase**: `docs/DEPLOY-RAILWAY.md`.
+
 ### A. Oracle Cloud Always Free — rekomendasi (selalu online)
 
-Oracle memberikan resource Always Free tanpa batas waktu: 2 OCPU + 12 GB RAM (Ampere ARM), 200 GB disk, 10 TB egress/bulan. Satu VPS ini cukup untuk FinTrack + MySQL + Caddy dalam Docker. Perlu kartu debit/kredit untuk verifikasi akun (tidak ditagih selama tetap di Always Free).
+Oracle memberikan resource Always Free tanpa batas waktu: 2 OCPU + 12 GB RAM (Ampere ARM), 200 GB disk, 10 TB egress/bulan. Satu VPS ini cukup untuk FinTrack + PostgreSQL + Caddy dalam Docker. Perlu kartu debit/kredit untuk verifikasi akun (tidak ditagih selama tetap di Always Free).
 
 1. Daftar di https://www.oracle.com/cloud/free/ dan pilih home region **Singapore** (tidak bisa diganti setelah dibuat).
 2. Compute > Instances > Create instance:
@@ -60,7 +62,7 @@ Oracle memberikan resource Always Free tanpa batas waktu: 2 OCPU + 12 GB RAM (Am
    - `APP_KEY` — hasil `openssl rand -base64 48`
    - `APP_URL=https://IP_PUBLIK.sslip.io`
    - `DOMAIN=IP_PUBLIK.sslip.io` (sslip.io gratis, tanpa beli domain)
-   - `DB_PASSWORD` dan `DB_ROOT_PASSWORD` — huruf/angka saja
+   - `DB_PASSWORD` — huruf/angka saja
    - `ALBANI_PASSWORD` — kata sandi akun utama
 8. Build, migrasi, jalankan:
    ```sh
@@ -81,7 +83,7 @@ docker compose up -d
 
 Backup:
 ```sh
-docker compose exec mysql mysqldump -u root -p"$DB_ROOT_PASSWORD" fintrack > backup-$(date +%F).sql
+docker compose exec postgres pg_dump -U fintrack -d fintrack > backup-$(date +%F).sql
 ```
 
 Catatan: kapasitas A1 gratis kadang penuh di region ramai. Coba beberapa kali atau pakai 1 OCPU/6 GB (masih cukup). Jangan pakai shape AMD micro 1 GB untuk build Rust — compilernya bisa kehabisan RAM.
@@ -109,7 +111,7 @@ VPS 1–2 GB RAM sekitar USD 4–6/bulan (Contabo, Hetzner, DigitalOcean, Vultr)
 
 ## Perbandingan singkat
 
-| Opsi | Biaya | Selalu online | MySQL lokal | Kartu |
+| Opsi | Biaya | Selalu online | Postgres lokal | Kartu |
 |---|---|---|---|---|
 | Netlify | gratis | ya | tidak bisa | tidak |
 | Oracle Always Free | gratis | ya | ya | ya (verifikasi) |
@@ -121,5 +123,5 @@ VPS 1–2 GB RAM sekitar USD 4–6/bulan (Contabo, Hetzner, DigitalOcean, Vultr)
 - `APP_DEBUG=false` dan `APP_ENV=production`.
 - `APP_KEY` disimpan di tempat aman; tanpa itu catatan terenkripsi tidak bisa dibuka.
 - Kata sandi akun dan database kuat, bukan bawaan.
-- HTTPS aktif (Caddy/Cloudflare), port 3306 tidak terbuka ke internet.
+- HTTPS aktif (Caddy/Cloudflare), port 5432 tidak terbuka ke internet.
 - Backup database rutin dan salin keluar server.

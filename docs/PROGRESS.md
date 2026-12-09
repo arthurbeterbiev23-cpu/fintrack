@@ -66,5 +66,16 @@ Selesai. `manifest.webmanifest`, service worker (`/sw.js`), halaman `offline.htm
 - Akun lama `budi@example.com` berperan user dan sengaja tidak bisa login.
 - Edit pengeluaran yang tertaut kegiatan ditolak dengan pesan; hapus lalu catat ulang.
 - Folder starter React/Inertia sudah dihapus; frontend hanya `resources/js/app.js` + `resources/css/app.css`, dengan Alpine, Chart.js, dan font lokal.
-- MySQL sekarang berjalan sebagai service Windows `FinTrackMySQL` (auto-start) dan sudah diverifikasi RUNNING lewat `sc query`, dengan 21 trigger serta data lama utuh. Jangan menekan Start MySQL di Laragon lagi: port 3306 dipegang service ini. Laragon tidak punya entri startup, jadi tidak ada rebutan saat boot.
+- Database kini PostgreSQL (Supabase). 21 trigger audit sudah ditulis ulang ke PL/pgSQL; MySQL service lama tidak dipakai lagi.
 - Deploy online belum dijalankan ke VPS/domain; artefak Docker + Caddy + systemd sudah disiapkan di `deploy/`.
+- Database dipindah ke PostgreSQL (Supabase) dan Railway; lihat bagian 2026-12-09.
+
+## 2026-12-09 — PostgreSQL/Supabase + Railway
+
+- `Cargo.toml` memakai fitur `database-postgres`; seluruh opsi MySQL (InnoDB/utf8mb4) dibersihkan dari migration.
+- 21 trigger audit ditulis ulang ke PL/pgSQL (`json_build_object`, `current_user`, `now()`).
+- Migration `2026_12_09_150000_enable_row_level_security.rs` mengaktifkan RLS di schema `public` agar tabel tidak terbuka lewat API Supabase anon. Aplikasi tetap bisa karena konek sebagai pemilik tabel.
+- Test lokal: `cargo test` lulus 30 test pada PostgreSQL 17 (25 tabel, 24 RLS, 21 trigger).
+- CI GitHub kini memakai service PostgreSQL 17.
+- Tambah `railway.toml`, Dockerfile bind `0.0.0.0`, `trust_proxies(["*"])`, dan panduan `docs/DEPLOY-RAILWAY.md`.
+- `AGENTS.md` A2 masih menyebut MySQL; perlu persetujuan pengguna untuk memperbarui file itu.
