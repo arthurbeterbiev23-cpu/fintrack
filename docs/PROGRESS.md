@@ -74,7 +74,7 @@ Selesai. `manifest.webmanifest`, service worker (`/sw.js`), halaman `offline.htm
 
 - `Cargo.toml` memakai fitur `database-postgres`; seluruh opsi MySQL (InnoDB/utf8mb4) dibersihkan dari migration.
 - 21 trigger audit ditulis ulang ke PL/pgSQL (`json_build_object`, `current_user`, `now()`).
-- Migration `2026_12_09_150000_enable_row_level_security.rs` mengaktifkan RLS di schema `public` agar tabel tidak terbuka lewat API Supabase anon. Aplikasi tetap bisa karena konek sebagai pemilik tabel.
+- Migration `2026_12_10_000200_enable_row_level_security.rs` mengaktifkan RLS di schema `public` agar tabel tidak terbuka lewat API Supabase anon. Aplikasi tetap bisa karena konek sebagai pemilik tabel. (Migration RLS lama `2026_12_09_150000` sempat dihapus saat proyek memakai MySQL; proteksi dikembalikan lewat migration baru karena migration bersifat maju saja.)
 - Test lokal: `cargo test` lulus 30 test pada PostgreSQL 17 (25 tabel, 24 RLS, 21 trigger).
 - CI GitHub kini memakai service PostgreSQL 17.
 - Tambah `railway.toml`, Dockerfile bind `0.0.0.0`, `trust_proxies(["*"])`, dan panduan `docs/DEPLOY-RAILWAY.md`.
