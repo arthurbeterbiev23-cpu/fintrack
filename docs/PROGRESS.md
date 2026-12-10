@@ -78,7 +78,7 @@ Selesai. `manifest.webmanifest`, service worker (`/sw.js`), halaman `offline.htm
 - Test lokal: `cargo test` lulus 30 test pada PostgreSQL 17 (25 tabel, 24 RLS, 21 trigger).
 - CI GitHub kini memakai service PostgreSQL 17.
 - Tambah `railway.toml`, Dockerfile bind `0.0.0.0`, `trust_proxies(["*"])`, dan panduan `docs/DEPLOY-RAILWAY.md`.
-- `AGENTS.md` A2 masih menyebut MySQL; perlu persetujuan pengguna untuk memperbarui file itu.
+- `AGENTS.md` A2 sudah diperbarui ke PostgreSQL/Supabase pada 2026-12-11 (sebelumnya masih menyebut MySQL).
 
 ## 2026-12-11 — Koneksi database diperbaiki + PostgreSQL lokal untuk test
 

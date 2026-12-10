@@ -1,5 +1,7 @@
 # FinTrack — Prompt Per Fase (untuk Google Antigravity)
 
+> **Catatan (Desember 2026).** Dokumen ini adalah catatan historis prompt per fase saat proyek masih memakai MySQL. Database sudah pindah ke **PostgreSQL/Supabase** dan aturan terbaru ada di `AGENTS.md` A2 serta `docs/DEPLOY-RAILWAY.md`. Langkah MySQL/phpMyAdmin di bawah tidak dipakai lagi.
+
 > **Peringatan.** Laravel Rust masih beta (dirilis 1 Desember 2026) dan bisa berubah sebelum versi 1.0. AI kemungkinan belum mengenalnya, jadi aturan di `AGENTS.md` memaksa AI membaca dokumentasi resmi dulu.
 
 ## Cara pakai
