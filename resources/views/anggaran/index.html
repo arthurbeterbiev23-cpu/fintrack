@@ -64,11 +64,11 @@
             {{ csrf_field() }}
             <input type="hidden" name="_method" value="PUT">
             {% for grup in grup %}
-                {% set nilai = 0 %}
-                {% for b in anggaran %}{% if b.grup == grup %}{% set nilai = b.anggaran %}{% endif %}{% endfor %}
+                {% set nilai = namespace(jumlah=0) %}
+                {% for b in anggaran %}{% if b.grup == grup %}{% set nilai.jumlah = b.anggaran %}{% endif %}{% endfor %}
                 <div>
                     <label class="label" for="g-{{ grup }}">{{ label_grup[loop.index0] }}</label>
-                    <input class="input" id="g-{{ grup }}" name="{{ grup }}" type="number" min="0" step="1" value="{{ nilai }}">
+                    <input class="input" id="g-{{ grup }}" name="{{ grup }}" type="number" min="0" step="1" value="{{ nilai.jumlah }}">
                 </div>
             {% endfor %}
             <button type="submit" class="btn btn-primary w-full">Simpan anggaran</button>

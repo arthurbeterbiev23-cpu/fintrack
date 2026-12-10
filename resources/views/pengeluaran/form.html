@@ -18,13 +18,14 @@
 
     <div class="card-pad mt-4"
          x-data='{
-            kategori: "{{ t.category_id if t else "" }}",
-            bungkus: 1,
-            harga: {{ harga_rokok }},
-            event: "{{ t.group_event_id if t and t.group_event_id else "" }}",
-            nominal: {{ t.amount if t else 0 }},
+            kategori: "{{ old("category_id", t.category_id if t else "") }}",
+            bungkus: {{ old("bungkus", 1) }},
+            harga: {{ old("harga_bungkus", harga_rokok) }},
+            event: "{{ old("group_event_id", t.group_event_id if t and t.group_event_id else "") }}",
+            nominal: {{ old("amount", t.amount if t else 0) }},
             sisaEvent: {{ events|js }},
-            get rokok() { const k = document.getElementById("category_id"); return k && k.options[k.selectedIndex] && k.options[k.selectedIndex].text === "Rokok"; },
+            rokok: false,
+            init() { this.rokok = document.querySelector("#category_id option:checked")?.textContent === "Rokok"; },
             get total() { return this.rokok ? (Number(this.bungkus)||0) * (Number(this.harga)||0) : (Number(this.nominal)||0); },
             get sisa() { const e = this.sisaEvent.find((x) => String(x.id) === String(this.event)); return e ? e.sisa : null; },
             get dariDana() { return this.sisa === null ? 0 : Math.min(this.sisa, this.total); },
@@ -43,11 +44,11 @@
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label class="label" for="category_id">Kategori</label>
-                    <select class="input" id="category_id" name="category_id" required x-model="kategori" @change="rokok && (nominal = total)">
+                    <select class="input" id="category_id" name="category_id" required x-model="kategori" @change="rokok = $event.target.selectedOptions[0]?.textContent === 'Rokok'; if (rokok) nominal = total">
                         <option value="">Pilih kategori</option>
                         {% for k in kategori %}
                             {% set terpilih = (t.category_id if t else none) %}
-                            <option value="{{ k.id }}" {{ "selected" if terpilih == k.id }}>{{ k.name }}</option>
+                            <option value="{{ k.id }}" {{ "selected" if (old("category_id", terpilih|string) == k.id|string) }}>{{ k.name }}</option>
                         {% endfor %}
                     </select>
                     {% if error("category_id") %}<p class="error">{{ error("category_id") }}</p>{% endif %}
@@ -58,7 +59,7 @@
                         <option value="">Pilih dompet</option>
                         {% for d in dompet %}
                             {% set terpilih = (t.source_wallet_id if t else none) %}
-                            <option value="{{ d.id }}" {{ "selected" if terpilih == d.id }}>{{ d.name }}</option>
+                            <option value="{{ d.id }}" {{ "selected" if (old("source_wallet_id", terpilih|string) == d.id|string) }}>{{ d.name }}</option>
                         {% endfor %}
                     </select>
                     {% if error("source_wallet_id") %}<p class="error">{{ error("source_wallet_id") }}</p>{% endif %}
@@ -70,11 +71,11 @@
                 <div class="mt-2 grid gap-3 sm:grid-cols-2">
                     <div>
                         <label class="label" for="bungkus">Jumlah bungkus</label>
-                        <input class="input" id="bungkus" name="bungkus" type="number" min="1" step="1" x-model="bungkus" value="1">
+                        <input class="input" id="bungkus" name="bungkus" type="number" min="1" step="1" x-model="bungkus">
                     </div>
                     <div>
                         <label class="label" for="harga_bungkus">Harga per bungkus (Rp)</label>
-                        <input class="input" id="harga_bungkus" name="harga_bungkus" type="number" min="0" step="1" x-model="harga" value="{{ harga_rokok }}">
+                        <input class="input" id="harga_bungkus" name="harga_bungkus" type="number" min="0" step="1" x-model="harga">
                     </div>
                 </div>
                 <p class="mt-2 text-muted">Total otomatis: <span class="font-medium text-ink" x-text="'Rp' + new Intl.NumberFormat('id-ID').format(total)"></span></p>
@@ -83,7 +84,7 @@
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label class="label" for="amount">Nominal (Rp)</label>
-                    <input class="input" id="amount" name="amount" type="number" min="1" step="1" required x-model="nominal" :readonly="rokok">
+                    <input class="input" id="amount" name="amount" type="number" min="1" step="1" required :value="total" @input="nominal = Number($event.target.value)" :readonly="rokok">
                     {% if error("amount") %}<p class="error">{{ error("amount") }}</p>{% endif %}
                 </div>
                 <div>
@@ -99,7 +100,7 @@
                     <option value="">Bukan pengeluaran kegiatan</option>
                     {% for e in events %}
                         {% set terpilih = (t.group_event_id if t and t.group_event_id else none) %}
-                        <option value="{{ e.id }}" {{ "selected" if terpilih == e.id }}>{{ e.nama }} — sisa {{ e.sisa|rupiah }}</option>
+                        <option value="{{ e.id }}" {{ "selected" if (old("group_event_id", terpilih|string) == e.id|string) }}>{{ e.nama }} — sisa {{ e.sisa|rupiah }}</option>
                     {% endfor %}
                 </select>
                 <p class="mt-1 text-xs text-muted">Bila dipilih, pengeluaran dibayar dari Dana Kelompok. Kekurangannya otomatis dipecah ke Uang Saku.</p>
