@@ -41,6 +41,9 @@ Jangan memakai kunci `anon` atau `service_role` untuk aplikasi ini. Server Rust 
    APP_DEBUG=false
    APP_KEY=base64:<hasil-openssl>
    APP_URL=https://<domain-railway-kamu>
+   APP_PREVIOUS_KEYS=
+   TRUSTED_PROXIES=
+   TRUSTED_HOSTS=
    LOG_CHANNEL=stderr
    LOG_LEVEL=info
 

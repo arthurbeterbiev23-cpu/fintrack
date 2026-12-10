@@ -1,5 +1,5 @@
 use laravel::auth::Auth;
-use laravel::hash::Password;
+use laravel::hash::{self, Password};
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
@@ -30,19 +30,28 @@ pub async fn login(
     auth: Auth<User>,
     masuk: ValidRequest<Masuk>,
 ) -> laravel::Result<Redirect> {
-    let limit = Limit::per_minute(5);
-    let kunci = format!("login:{}", masuk.request().ip());
+    // Dua kunci rate limit:
+    // 1. Per IP — alamat diambil dari koneksi (bukan X-Forwarded-For kecuali proxy tepercaya),
+    //    jadi penyerang tidak bisa mengganti kunci dengan header palsu.
+    // 2. Per nama akun — menebak satu akun tetap dibatasi walau IP berganti-ganti.
+    let ip = masuk.request().ip().to_string();
+    let nama_kunci = masuk.name.trim().to_lowercase();
+    let kunci_ip = format!("login-ip:{ip}");
+    let kunci_akun = format!("login-akun:{nama_kunci}");
 
-    rate_limit::check(&kunci, limit).await??;
+    // `attempt` menghitung dan memeriksa dalam satu operasi atomik, sehingga request paralel
+    // tidak bisa semuanya lolos pemeriksaan sebelum ada yang menambah hitungan.
+    rate_limit::attempt(&kunci_ip, Limit::per_minute(10)).await??;
+    rate_limit::attempt(&kunci_akun, Limit::per_hour(20)).await??;
 
     let user = User::first_where(User::name.eq(&masuk.name)).await?;
 
     let Some(user) = user else {
+        // Habiskan waktu setara verifikasi bcrypt supaya waktu respons tidak membocorkan
+        // apakah nama akun ini ada (mencegah enumerasi akun).
+        let _ = hash::make(masuk.password.as_str()).await;
         catat(masuk.request(), None, &masuk.name, "gagal").await?;
-        rate_limit::hit(&kunci, limit).await?;
-        let mut errors = InvalidInput::new();
-        errors.add("name", "Nama atau kata sandi salah.");
-        return Err(errors.into());
+        return Err(salah());
     };
 
     // Hanya akun berperan admin yang boleh masuk (akun aplikasi ini satu pengguna).
@@ -52,11 +61,9 @@ pub async fn login(
         .await?;
 
     if role_admin != user.role_id {
+        let _ = hash::make(masuk.password.as_str()).await;
         catat(masuk.request(), Some(user.id), &masuk.name, "gagal").await?;
-        rate_limit::hit(&kunci, limit).await?;
-        let mut errors = InvalidInput::new();
-        errors.add("name", "Nama atau kata sandi salah.");
-        return Err(errors.into());
+        return Err(salah());
     }
 
     match auth
@@ -66,17 +73,24 @@ pub async fn login(
     {
         Ok(_) => {
             catat(masuk.request(), Some(user.id), &masuk.name, "sukses").await?;
-            rate_limit::clear(&kunci).await?;
+            // Login berhasil: kosongkan kuota supaya pengguna sah tidak terkunci.
+            rate_limit::clear(&kunci_ip).await?;
+            rate_limit::clear(&kunci_akun).await?;
             Ok(Redirect::intended(dashboard::index, ()))
         }
         Err(_) => {
             catat(masuk.request(), Some(user.id), &masuk.name, "gagal").await?;
-            rate_limit::hit(&kunci, limit).await?;
-            let mut errors = InvalidInput::new();
-            errors.add("name", "Nama atau kata sandi salah.");
-            Err(errors.into())
+            Err(salah())
         }
     }
+}
+
+/// Pesan gagal login — sama untuk nama tidak ada, akun non-admin, dan kata sandi salah,
+/// supaya tidak membocorkan akun mana yang valid.
+fn salah() -> laravel::Error {
+    let mut errors = InvalidInput::new();
+    errors.add("name", "Nama atau kata sandi salah.");
+    errors.into()
 }
 
 async fn catat(

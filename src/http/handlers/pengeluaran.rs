@@ -179,7 +179,7 @@ pub async fn store(
                 source_wallet_id: Some(dompet.id),
                 destination_wallet_id: None,
                 group_event_id: None,
-                note: crate::services::keamanan::enkripsi_catatan(form.note.clone()),
+                note: crate::services::keamanan::enkripsi_catatan(form.note.clone())?,
                 deleted_at: Option::<laravel::time::Timestamp>::None,
             })
             .await?;
@@ -204,7 +204,13 @@ async fn simpan_pengeluaran_kegiatan(
     let sisa = kegiatan::sisa(user_id, event_id).await?.max(0);
     let dana = dukungan::dompet_kind(user_id, WalletKind::DanaKelompok).await?;
     let saku = dukungan::dompet_kind(user_id, WalletKind::UangSaku).await?;
-    let _event = GroupEvent::find_or_fail(event_id).await?;
+
+    // Kegiatan harus milik pengguna ini; kalau tidak, jangan tautkan transaksi ke ID itu.
+    let _event = GroupEvent::query()
+        .filter(GroupEvent::id.eq(event_id) & GroupEvent::user_id.eq(user_id))
+        .first()
+        .await?
+        .ok_or_else(|| laravel::abort(404))?;
 
     if sisa >= nominal {
         create!(Transaction {
@@ -217,7 +223,7 @@ async fn simpan_pengeluaran_kegiatan(
             source_wallet_id: Some(dana.id),
             destination_wallet_id: None,
             group_event_id: Some(event_id),
-            note: crate::services::keamanan::enkripsi_catatan(form.note.clone()),
+            note: crate::services::keamanan::enkripsi_catatan(form.note.clone())?,
             deleted_at: Option::<laravel::time::Timestamp>::None,
         })
         .await?;
@@ -233,7 +239,7 @@ async fn simpan_pengeluaran_kegiatan(
                 source_wallet_id: Some(dana.id),
                 destination_wallet_id: None,
                 group_event_id: Some(event_id),
-                note: crate::services::keamanan::enkripsi_catatan(form.note.clone()),
+                note: crate::services::keamanan::enkripsi_catatan(form.note.clone())?,
                 deleted_at: Option::<laravel::time::Timestamp>::None,
             })
             .await?;
@@ -249,7 +255,7 @@ async fn simpan_pengeluaran_kegiatan(
             source_wallet_id: Some(saku.id),
             destination_wallet_id: None,
             group_event_id: Some(event_id),
-            note: crate::services::keamanan::enkripsi_catatan(form.note.clone()),
+            note: crate::services::keamanan::enkripsi_catatan(form.note.clone())?,
             deleted_at: Option::<laravel::time::Timestamp>::None,
         })
         .await?;
@@ -326,7 +332,7 @@ pub async fn update(
             category: &kategori,
             source_wallet: &dompet,
             group_event_id: form.group_event_id,
-            note: crate::services::keamanan::enkripsi_catatan(form.note.clone()),
+            note: crate::services::keamanan::enkripsi_catatan(form.note.clone())?,
         })
         .await?;
 

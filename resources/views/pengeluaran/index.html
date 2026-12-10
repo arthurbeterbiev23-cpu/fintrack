@@ -101,7 +101,7 @@
     {{ ui.paginasi(transaksi) }}
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.addEventListener("DOMContentLoaded", function () {
     const rokok = {{ rokok|js }};
     const el = document.getElementById("grafikRokok");

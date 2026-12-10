@@ -20,10 +20,39 @@ pub fn configure() -> ApplicationBuilder {
                 .channels(routes::channels::routes)
                 .health("/up");
         })
-        .with_middleware(|middleware, _| {
-            // Railway mengakhiri HTTPS di edge; percayai proxy agar skema URL,
-            // cookie, dan IP klien terbaca benar.
-            middleware.trust_proxies(["*"]);
+        .with_middleware(|middleware, config| {
+            let keamanan = config.section::<crate::config::keamanan::Keamanan>();
+
+            // Jangan percaya X-Forwarded-* dari siapa pun kecuali proxy yang didaftarkan
+            // di TRUSTED_PROXIES (mis. IP edge Railway). Tanpa daftar, header itu dibuang,
+            // jadi penyerang tidak bisa memalsukan IP untuk melewati rate limit.
+            let proxy: Vec<&str> = keamanan
+                .trusted_proxies
+                .iter()
+                .map(String::as_str)
+                .filter(|nilai| *nilai != "*")
+                .collect();
+
+            if !proxy.is_empty() {
+                middleware.trust_proxies(proxy);
+            }
+
+            // Batasi Host yang dilayani supaya redirect tidak bisa dibelokkan lewat
+            // header Host/X-Forwarded-Host (open redirect).
+            //
+            // Bawaannya framework sudah memeriksa Host terhadap host `APP_URL` + subdomainnya
+            // (dan pemeriksaan itu dilewati di env local/testing). `trust_hosts` MENGGANTI
+            // daftar bawaan, jadi hanya dipanggil bila pengguna menambah host lain — dan host
+            // APP_URL tetap dimasukkan supaya domain utama tidak ikut ditolak.
+            if !keamanan.trusted_hosts.is_empty() {
+                let mut host_diizinkan = vec![host_dari_url(&config.app.url).to_owned()];
+                host_diizinkan.extend(keamanan.trusted_hosts.iter().cloned());
+                middleware.trust_hosts(host_diizinkan);
+            }
+
+            // Header keamanan (CSP nonce, HSTS, Referrer-Policy, no-store) untuk semua respons.
+            middleware.append(crate::http::middleware::header_keamanan);
+
             middleware.web(|web| {
                 web.append(example_middleware);
             });
@@ -42,4 +71,21 @@ pub fn configure() -> ApplicationBuilder {
 
 pub fn create() -> Application {
     configure().create()
+}
+
+/// Ambil nama host dari sebuah URL (`https://fintrack.example.com:8443` → `fintrack.example.com`).
+/// `APP_URL` pada config sudah berisi URL lengkap; `trust_hosts` membandingkan nama host saja.
+fn host_dari_url(url: &str) -> &str {
+    let tanpa_skema = url
+        .split_once("://")
+        .map(|(_, sisa)| sisa)
+        .unwrap_or(url);
+
+    // Buang path/query, lalu buang port.
+    let host_port = tanpa_skema
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or_default();
+
+    host_port.split(':').next().unwrap_or(host_port)
 }

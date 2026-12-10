@@ -187,3 +187,49 @@ async fn pengguna_tidak_bisa_membuka_data_pengguna_lain(app: Application) -> lar
 
     Ok(())
 }
+
+#[laravel::test]
+async fn rate_limit_login_tidak_bisa_dilewati_lewat_x_forwarded_for(
+    app: Application,
+) -> laravel::Result<()> {
+    let mut user = create!(User::factory() {
+        name: "Albani",
+        email: "albani@test.local",
+        password: "Albani010825#",
+    })
+    .await?;
+    jadikan_admin(&mut user).await?;
+
+    // X-Forwarded-For berputar: kalau header itu dipercaya, setiap nilai menjadi kunci
+    // rate limit baru dan tidak akan pernah muncul 429.
+    let mut diproses = 0;
+    let mut diblokir = 0;
+
+    for i in 0..14u32 {
+        let respons = app
+            .post("/login")
+            .header("X-Forwarded-For", format!("203.0.113.{i}"))
+            .form([
+                ("name", "Albani".to_owned()),
+                ("password", format!("salah-{i}")),
+            ])
+            .await;
+
+        match respons.status().as_u16() {
+            302 => diproses += 1,
+            429 => diblokir += 1,
+            kode => panic!("status tak terduga: {kode}"),
+        }
+    }
+
+    assert!(
+        diblokir > 0,
+        "harus ada percobaan yang diblokir 429 setelah kuota habis"
+    );
+    assert!(
+        diproses <= 10,
+        "paling banyak 10 percobaan per menit per IP, dapat {diproses}"
+    );
+
+    Ok(())
+}

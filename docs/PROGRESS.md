@@ -89,3 +89,16 @@ Selesai. `manifest.webmanifest`, service worker (`/sw.js`), halaman `offline.htm
 - PostgreSQL portabel 17.12 dipasang di `C:/Users/Administrator/pgsql-portable` (di luar repo) untuk menjalankan `cargo test`. Port 55432, database `fintrack_test`, autentikasi trust, hanya listen di 127.0.0.1. Data aplikasi tetap di Supabase; server ini hanya untuk test.
 - Helper: `./scripts/pg-lokal.sh start|stop|status`. Jangan menjalankan `postgres.exe` langsung dari terminal Administrator (PostgreSQL menolak), gunakan script ini.
 - `cargo test` lulus 30 test terhadap PostgreSQL lokal.
+
+## 2026-12-11 — Perbaikan temuan keamanan
+
+Laporan `docs/SECURITY-AUDIT-2026-12-11.md` (8 temuan) ditindaklanjuti; status per temuan ada di bagian "Status perbaikan" pada laporan itu.
+
+- Login: rate limit `attempt` (atomik) dengan kunci IP + nama akun, `trust_proxies` hanya dari `TRUSTED_PROXIES` (default tidak percaya siapa pun), verifikasi bcrypt dummy saat nama tidak ada, pesan gagal seragam.
+- Host: validasi dilakukan framework terhadap host `APP_URL` + subdomain (aktif di produksi); diuji: `Host: evil.example` → 400.
+- Header keamanan global: CSP dengan nonce per request, HSTS saat HTTPS, Referrer-Policy, Permissions-Policy, `Cache-Control: no-store` untuk HTML/CSV.
+- Ekspor CSV: `sel_aman` membuang CR/LF/TAB, memeriksa formula setelah spasi di depan, selalu mengutip sel (5 unit test).
+- Enkripsi catatan fail-closed + log; `APP_PREVIOUS_KEYS` didokumentasikan untuk rotasi kunci.
+- Dependensi: `serde_json` 1.0.157, `serde` 1.0.230; `cargo audit` bersih.
+- Sisa yang sengaja dibiarkan (butuh keputusan desain): RBAC belum dipakai, versi framework tampil publik, RLS tanpa policy.
+- `cargo test` lulus 36 test (31 integrasi + 5 unit); `cargo build` dan `npm run build` bersih.

@@ -6,7 +6,9 @@ use laravel::time::ToSpan;
 fn cors() -> Cors {
     Cors {
         paths: vec!["api/*".to_owned()],
-        methods: Allowed::Any,
+        // API hanya membaca data (mis. GET /api/version), jadi cukup metode GET.
+        // Kalau kelak ada endpoint yang menulis data, tambahkan metodenya secara eksplisit.
+        methods: Allowed::only(["GET"]),
         origins: Allowed::Any,
         origin_patterns: Vec::new(),
         headers: Allowed::Any,

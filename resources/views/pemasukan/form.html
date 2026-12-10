@@ -6,7 +6,7 @@
 {% block konten %}
 {% set t = transaksi %}
 {% set catatan_lama = (t.note|buka) if t and t.note else "" %}
-<script>
+<script nonce="{{ csp_nonce() }}">
 document.addEventListener("DOMContentLoaded", function () {
     // Prefill dari tautan pengingat uang saku (nama, nominal, kategori, dompet).
     const q = new URLSearchParams(window.location.search);

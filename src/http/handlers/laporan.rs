@@ -256,13 +256,26 @@ pub struct Kurva {
 }
 
 fn sel_aman(nilai: &str) -> String {
-    // Cegah formula injection di Excel: sel yang diawali =, +, -, @ diberi awalan kutip.
-    let bersih = nilai.replace('"', "\"\"");
-    if bersih.starts_with('=') || bersih.starts_with('+') || bersih.starts_with('-') || bersih.starts_with('@') {
-        format!("'{bersih}")
+    // 1. Buang karakter kontrol yang bisa memecah baris/kolom CSV (CR, LF, TAB).
+    let tanpa_kontrol: String = nilai
+        .chars()
+        .map(|c| if c == '\r' || c == '\n' || c == '\t' { ' ' } else { c })
+        .collect();
+
+    // 2. Netralkan formula Excel. Pemeriksaan dilakukan setelah spasi di depan dibuang,
+    //    sehingga " =1+1" dan "\t=1+1" ikut tertangkap.
+    let berbahaya = ['=', '+', '-', '@', '\'']
+        .iter()
+        .any(|awalan| tanpa_kontrol.trim_start().starts_with(*awalan));
+
+    let isi = if berbahaya {
+        format!("'{tanpa_kontrol}")
     } else {
-        bersih
-    }
+        tanpa_kontrol
+    };
+
+    // 3. Selalu dalam kutip ganda; kutip di dalam nilai di-escape menjadi dua kutip.
+    format!("\"{}\"", isi.replace('"', "\"\""))
 }
 
 pub async fn ekspor(
@@ -311,4 +324,42 @@ pub async fn ekspor(
 /// Ringkasan untuk teks pratinjau (dipakai test/dukungan).
 pub fn ringkas(nilai: i64) -> String {
     format::rupiah(nilai)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sel_aman;
+
+    #[test]
+    fn sel_aman_membungkus_nilai_biasa_dengan_kutip() {
+        assert_eq!(sel_aman("Jajan kantin"), "\"Jajan kantin\"");
+        assert_eq!(sel_aman("0898"), "\"0898\"");
+    }
+
+    #[test]
+    fn sel_aman_menetralkan_formula_di_posisi_pertama() {
+        assert_eq!(sel_aman("=1+1"), "\"'=1+1\"");
+        assert_eq!(sel_aman("+SUM(A1)"), "\"'+SUM(A1)\"");
+        assert_eq!(sel_aman("-2+3"), "\"'-2+3\"");
+        assert_eq!(sel_aman("@cmd"), "\"'@cmd\"");
+        assert_eq!(sel_aman("'awalan"), "\"''awalan\"");
+    }
+
+    #[test]
+    fn sel_aman_menetralkan_formula_setelah_spasi_di_depan() {
+        assert_eq!(sel_aman(" =1+1"), "\"' =1+1\"");
+        assert_eq!(sel_aman("\t=1+1"), "\"' =1+1\"");
+    }
+
+    #[test]
+    fn sel_aman_mengganti_baris_dan_tab_dengan_spasi() {
+        assert_eq!(sel_aman("a\nb"), "\"a b\"");
+        assert_eq!(sel_aman("a\r\nb"), "\"a  b\"");
+        assert_eq!(sel_aman("a\tb"), "\"a b\"");
+    }
+
+    #[test]
+    fn sel_aman_menggandakan_kutip_di_dalam_nilai() {
+        assert_eq!(sel_aman("kata \"kutip\""), "\"kata \"\"kutip\"\"\"");
+    }
 }

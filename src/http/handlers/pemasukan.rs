@@ -121,7 +121,7 @@ pub async fn store(
             source_wallet_id: None,
             destination_wallet_id: Some(dompet.id),
             group_event_id: None,
-            note: crate::services::keamanan::enkripsi_catatan(form.note.clone()),
+            note: crate::services::keamanan::enkripsi_catatan(form.note.clone())?,
             deleted_at: Option::<laravel::time::Timestamp>::None,
         })
         .await?;
@@ -173,7 +173,7 @@ pub async fn update(
             transaction_date: form.transaction_date,
             category: &kategori,
             destination_wallet: &dompet,
-            note: crate::services::keamanan::enkripsi_catatan(form.note.clone()),
+            note: crate::services::keamanan::enkripsi_catatan(form.note.clone())?,
         })
         .await?;
 

@@ -40,7 +40,7 @@ async fn halaman_audit_menampilkan_trigger_dan_log_login(app: Application) -> la
         source_wallet_id: None,
         destination_wallet_id: Some(saku.id),
         group_event_id: None,
-        note: keamanan::enkripsi_catatan(Some("catatan admin".to_owned())),
+        note: keamanan::enkripsi_catatan(Some("catatan admin".to_owned()))?,
         deleted_at: None,
     })
     .await?;
@@ -164,7 +164,7 @@ async fn catatan_transaksi_tersimpan_terenkripsi(app: Application) -> laravel::R
         source_wallet_id: None,
         destination_wallet_id: Some(saku.id),
         group_event_id: None,
-        note: keamanan::enkripsi_catatan(Some("catatan rahasia".to_owned())),
+        note: keamanan::enkripsi_catatan(Some("catatan rahasia".to_owned()))?,
         deleted_at: None,
     })
     .await?;
