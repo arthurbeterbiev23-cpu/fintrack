@@ -79,3 +79,13 @@ Selesai. `manifest.webmanifest`, service worker (`/sw.js`), halaman `offline.htm
 - CI GitHub kini memakai service PostgreSQL 17.
 - Tambah `railway.toml`, Dockerfile bind `0.0.0.0`, `trust_proxies(["*"])`, dan panduan `docs/DEPLOY-RAILWAY.md`.
 - `AGENTS.md` A2 masih menyebut MySQL; perlu persetujuan pengguna untuk memperbarui file itu.
+
+## 2026-12-11 — Koneksi database diperbaiki + PostgreSQL lokal untuk test
+
+- APP_KEY dibuat dan diisi di `.env` (sebelumnya kosong).
+- `DATABASE_URL` diperbaiki ke Session pooler yang benar: `aws-1-ap-southeast-2.pooler.supabase.com`. Alamat lama (`aws-0-ap-southeast-1`) menghasilkan `tenant/user ... not found`.
+- Ditemukan perilaku kerangka: klien PostgreSQL Laravel Rust **tidak** men-decode userinfo pada URL, jadi password yang mengandung karakter khusus harus ditulis apa adanya (bukan `%25`). Sudah dicatat di `docs/DEPLOY-RAILWAY.md`.
+- Verifikasi dengan binary proyek: `fintrack migrate` → "No pending migrations found", `fintrack serve` → `/up` dan `/login` balas 200.
+- PostgreSQL portabel 17.12 dipasang di `C:/Users/Administrator/pgsql-portable` (di luar repo) untuk menjalankan `cargo test`. Port 55432, database `fintrack_test`, autentikasi trust, hanya listen di 127.0.0.1. Data aplikasi tetap di Supabase; server ini hanya untuk test.
+- Helper: `./scripts/pg-lokal.sh start|stop|status`. Jangan menjalankan `postgres.exe` langsung dari terminal Administrator (PostgreSQL menolak), gunakan script ini.
+- `cargo test` lulus 30 test terhadap PostgreSQL lokal.

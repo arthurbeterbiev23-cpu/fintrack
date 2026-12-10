@@ -16,10 +16,11 @@ PL/pgSQL dan satu migration RLS untuk menutup akses API Supabase.
 4. Salin connection string. Bentuknya seperti:
 
    ```text
-   postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres
+   postgresql://postgres.<project-ref>:***@aws-1-<region>.pooler.supabase.com:5432/postgres
    ```
 
-5. Tambahkan `?sslmode=require` di akhir URL. Kalau password mengandung `@`, `:`, `/`, `#`, atau karakter khusus lain, URL-encode dulu (misalnya `@` menjadi `%40`).
+   **Penting:** awalan host (`aws-0` atau `aws-1`) dan region **harus persis** seperti yang tertulis di dashboard. Contoh nyata proyek ini: project tampak di region Singapore, tetapi pooler-nya ternyata `aws-1-ap-southeast-2` (Sydney). Kalau salah, muncul error `tenant/user postgres.<ref> not found`.
+5. Tambahkan `?sslmode=require` di akhir URL. **Jangan** URL-encode password: klien PostgreSQL di Laravel Rust tidak men-decode userinfo, jadi password harus ditulis apa adanya (kalau password mengandung `%`, `@`, atau `:`, tulis karakter aslinya, bukan `%25`/`%40`).
 
 Jangan memakai kunci `anon` atau `service_role` untuk aplikasi ini. Server Rust konek langsung ke PostgreSQL sebagai role `postgres`.
 
@@ -90,7 +91,8 @@ Jangan menjalankan `migrate --force` dari dua instance sekaligus.
 
 ## 5. Kalau terjadi error
 
-- **`password authentication failed`** — password di `DATABASE_URL` salah atau belum di-URL-encode. Salin ulang dari Supabase **Session pooler**.
+- **`password authentication failed`** — password di `DATABASE_URL` salah, atau password ditulis dalam bentuk URL-encoded padahal klien Rust tidak men-decode-nya. Tulis karakter asli apa adanya.
+- **`tenant/user postgres.<ref> not found`** — host pooler salah (`aws-0` vs `aws-1`) atau regionnya beda dari dashboard. Salin ulang dari Supabase **Session pooler**.
 - **`connection refused` / timeout** — jangan pakai Direct connection (IPv6). Pakai Session pooler dan `sslmode=require`.
 - **`prepared statement ... does not exist`** — kamu memakai Transaction pooler (port `6543`). Ganti ke Session pooler (`5432`).
 - **Aplikasi 404 / host ditolak** — `APP_URL` tidak sama dengan domain Railway. Perbaiki lalu redeploy.
