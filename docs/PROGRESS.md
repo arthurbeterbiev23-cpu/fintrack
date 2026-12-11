@@ -110,3 +110,4 @@ Laporan `docs/SECURITY-AUDIT-2026-12-11.md` (8 temuan) ditindaklanjuti; status p
 - Nomor versi framework tidak lagi tampil publik: `/api/version` menjawab `{"app":"FinTrack","status":"ok"}`, footer login dan halaman pengaturan tidak menampilkan versi.
 - Migration `2026_12_11_000000_policy_tolak_akses_publik` menambahkan policy `tolak_akses_publik` (`USING (false)`) ke semua tabel `public`. Sudah dijalankan di Supabase: 24 tabel RLS, 24 policy. Pemilik tabel (`postgres`) tetap melewati RLS, jadi aplikasi tidak berubah.
 - Teks usang diperbaiki: pengaturan (MySQL/phpMyAdmin/Google OAuth → PostgreSQL/Supabase, login nama + kata sandi), sidebar, halaman audit (TRIGGER PostgreSQL, status login hanya sukses/gagal, kolom Nama), dan teks batas login (10/menit per IP + 20/jam per nama akun).
+- `cargo test` lulus 38 test (2 test baru: RBAC memakai tabel izin, halaman pengaturan menyebut PostgreSQL); `cargo check --all-targets`, `cargo build`, dan `npm run build` bersih.
