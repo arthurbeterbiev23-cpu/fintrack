@@ -35,6 +35,6 @@
 
 <div class="mt-5 rounded-input border border-line bg-surface px-4 py-3 text-xs leading-relaxed text-muted">
     <p class="font-medium text-ink">Keamanan login</p>
-    <p class="mt-1">Kata sandi disimpan sebagai hash bcrypt di tabel <code>users</code>, bukan teks biasa. Sesi disimpan di database dan percobaan login dibatasi 5 kali per menit per IP.</p>
+    <p class="mt-1">Kata sandi disimpan sebagai hash bcrypt di tabel <code>users</code>, bukan teks biasa. Sesi disimpan di database; percobaan login dibatasi 10 kali per menit per IP dan 20 kali per jam per nama akun.</p>
 </div>
 {% endblock %}

@@ -1,7 +1,8 @@
 use laravel::prelude::*;
 use laravel::view::View;
 
-use crate::models::{AuditLog, LoginLog, Role, User};
+use crate::models::{AuditLog, LoginLog, User};
+use crate::services::rbac;
 
 #[laravel::query]
 pub struct Filter {
@@ -9,18 +10,12 @@ pub struct Filter {
     pub status: Option<String>,
 }
 
-/// Hanya peran admin yang boleh melihat audit log (RBAC).
-async fn pastikan_admin(user: &User) -> laravel::Result<()> {
-    let role_id = match user.role_id {
-        Some(id) => id,
-        None => return Err(laravel::abort(403)),
-    };
-
-    let role = Role::query().filter(Role::id.eq(role_id)).first().await?;
-
-    match role {
-        Some(role) if role.name == "admin" => Ok(()),
-        _ => Err(laravel::abort(403)),
+/// Halaman audit dijaga izin RBAC `audit.view`, bukan nama peran.
+async fn pastikan_izin(user: &User, izin: &str) -> laravel::Result<()> {
+    if rbac::punya_izin(user, izin).await? {
+        Ok(())
+    } else {
+        Err(laravel::abort(403))
     }
 }
 
@@ -28,7 +23,7 @@ pub async fn index(
     user: Authenticated<User>,
     Query(filter): Query<Filter>,
 ) -> laravel::Result<View> {
-    pastikan_admin(&user).await?;
+    pastikan_izin(&user, "audit.view").await?;
 
     let tabel = filter.tabel.unwrap_or_default();
     let status = filter.status.unwrap_or_default();

@@ -1,5 +1,5 @@
 use app::models::{
-    AuditLog, LoginLog, Role, Transaction, TransactionKind, User, Wallet, WalletKind,
+    AuditLog, LoginLog, Permission, Role, Transaction, TransactionKind, User, Wallet, WalletKind,
 };
 use app::services::keamanan;
 use app::services::onboarding::setup_akun_baru;
@@ -84,6 +84,55 @@ async fn rbac_hanya_admin_boleh_melihat_audit(app: Application) -> laravel::Resu
     app.get("/admin/audit").acting_as(&admin).await.assert_ok();
     app.get("/admin/audit").acting_as(&biasa).await.assert_forbidden();
     app.get("/admin/audit").await.assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn rbac_membaca_tabel_izin_bukan_nama_peran(app: Application) -> laravel::Result<()> {
+    let admin = pengguna_dengan_peran("admin").await?;
+    let role_id = admin.role_id.unwrap();
+
+    let izin_id: u64 = Permission::query()
+        .filter(Permission::name.eq("audit.view"))
+        .value(Permission::id)
+        .await?
+        .unwrap();
+
+    // Cabut izin dari peran admin. Nama perannya tetap "admin", tetapi halaman
+    // audit harus menolak karena keputusan akses memakai tabel permission_role.
+    laravel::db::table("permission_role")
+        .filter(laravel::db::col("role_id").eq(role_id))
+        .filter(laravel::db::col("permission_id").eq(izin_id))
+        .delete()
+        .await?;
+
+    app.get("/admin/audit").acting_as(&admin).await.assert_forbidden();
+
+    // Kembalikan izin supaya keadaan database tetap sama bila salinan dipakai ulang.
+    laravel::db::table("permission_role")
+        .insert(laravel::db::values! {
+            role_id: role_id,
+            permission_id: izin_id,
+        })
+        .await?;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn halaman_pengaturan_menyebut_postgresql_bukan_phpmyadmin(
+    app: Application,
+) -> laravel::Result<()> {
+    let admin = pengguna_dengan_peran("admin").await?;
+    setup_akun_baru(&admin).await?;
+
+    app.get("/pengaturan")
+        .acting_as(&admin)
+        .await
+        .assert_ok()
+        .assert_see("PostgreSQL")
+        .assert_see("Login memakai nama dan kata sandi");
 
     Ok(())
 }

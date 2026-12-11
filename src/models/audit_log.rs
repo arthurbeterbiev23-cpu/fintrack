@@ -2,7 +2,7 @@ use laravel::model::model;
 use laravel::time::Timestamp;
 use serde_json::Value;
 
-/// Audit log diisi oleh TRIGGER MySQL, bukan oleh handler.
+/// Audit log diisi oleh TRIGGER PostgreSQL (PL/pgSQL), bukan oleh handler.
 #[model]
 pub struct AuditLog {
     pub id: u64,

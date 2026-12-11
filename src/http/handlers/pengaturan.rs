@@ -32,7 +32,6 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<View> {
             halaman => "pengaturan",
             pengguna => &*user,
             pengaturan,
-            versi => laravel::VERSION,
         },
     ))
 }

@@ -65,6 +65,7 @@ Selesai. `manifest.webmanifest`, service worker (`/sw.js`), halaman `offline.htm
 - Password akun utama bisa diganti dengan `laravel akun:password Albani --password '...'`.
 - Akun lama `budi@example.com` berperan user dan sengaja tidak bisa login.
 - Edit pengeluaran yang tertaut kegiatan ditolak dengan pesan; hapus lalu catat ulang.
+- Kode login Google (`src/http/handlers/social.rs`) dan `resources/views/auth/register.html` tidak dirutekan (kode mati) dan menunggu izin untuk dihapus.
 - Folder starter React/Inertia sudah dihapus; frontend hanya `resources/js/app.js` + `resources/css/app.css`, dengan Alpine, Chart.js, dan font lokal.
 - Database kini PostgreSQL (Supabase). 21 trigger audit sudah ditulis ulang ke PL/pgSQL; MySQL service lama tidak dipakai lagi.
 - Deploy online belum dijalankan ke VPS/domain; artefak Docker + Caddy + systemd sudah disiapkan di `deploy/`.
@@ -100,5 +101,12 @@ Laporan `docs/SECURITY-AUDIT-2026-12-11.md` (8 temuan) ditindaklanjuti; status p
 - Ekspor CSV: `sel_aman` membuang CR/LF/TAB, memeriksa formula setelah spasi di depan, selalu mengutip sel (5 unit test).
 - Enkripsi catatan fail-closed + log; `APP_PREVIOUS_KEYS` didokumentasikan untuk rotasi kunci.
 - Dependensi: `serde_json` 1.0.157, `serde` 1.0.230; `cargo audit` bersih.
-- Sisa yang sengaja dibiarkan (butuh keputusan desain): RBAC belum dipakai, versi framework tampil publik, RLS tanpa policy.
+- Sisa yang saat itu sengaja dibiarkan (ditutup di bagian berikutnya): RBAC belum dipakai, versi framework tampil publik, RLS tanpa policy.
 - `cargo test` lulus 36 test (31 integrasi + 5 unit); `cargo build` dan `npm run build` bersih.
+
+## 2026-12-11 — RBAC dipakai, versi publik dihapus, RLS diberi policy
+
+- `src/services/rbac.rs`: pemeriksaan izin lewat tabel `permissions` + `permission_role`. Halaman `/admin/audit` memakai izin `audit.view`, bukan membandingkan nama peran. Test `rbac_membaca_tabel_izin_bukan_nama_peran` mencabut izin dari peran admin dan membuktikan akses ditolak walau nama perannya tetap `admin`.
+- Nomor versi framework tidak lagi tampil publik: `/api/version` menjawab `{"app":"FinTrack","status":"ok"}`, footer login dan halaman pengaturan tidak menampilkan versi.
+- Migration `2026_12_11_000000_policy_tolak_akses_publik` menambahkan policy `tolak_akses_publik` (`USING (false)`) ke semua tabel `public`. Sudah dijalankan di Supabase: 24 tabel RLS, 24 policy. Pemilik tabel (`postgres`) tetap melewati RLS, jadi aplikasi tidak berubah.
+- Teks usang diperbaiki: pengaturan (MySQL/phpMyAdmin/Google OAuth → PostgreSQL/Supabase, login nama + kata sandi), sidebar, halaman audit (TRIGGER PostgreSQL, status login hanya sukses/gagal, kolom Nama), dan teks batas login (10/menit per IP + 20/jam per nama akun).

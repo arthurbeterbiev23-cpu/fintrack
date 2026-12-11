@@ -39,8 +39,8 @@
 
     <div class="card-pad mt-4">
         <h3 class="text-sm font-semibold">Tentang aplikasi</h3>
-        <p class="mt-2 text-sm text-muted">FinTrack memakai Laravel Rust {{ versi }} (beta) dengan database MySQL/MariaDB. Semua data keuangan tersimpan di komputer ini. Backup dilakukan lewat phpMyAdmin (menu Export, format SQL).</p>
-        <p class="mt-2 text-sm text-muted">Login hanya lewat akun Google Gmail. Kredensial OAuth diatur di file <code class="rounded bg-canvas px-1">.env</code> (<code class="rounded bg-canvas px-1">GOOGLE_CLIENT_ID</code> dan <code class="rounded bg-canvas px-1">GOOGLE_CLIENT_SECRET</code>), bukan lewat halaman ini.</p>
+        <p class="mt-2 text-sm text-muted">FinTrack menyimpan data keuangan di database PostgreSQL (Supabase). Backup dilakukan lewat Dashboard Supabase (Database → Backups) atau perintah <code class="rounded bg-canvas px-1">pg_dump</code>, lalu hasilnya disalin ke flashdisk atau penyimpanan cloud.</p>
+        <p class="mt-2 text-sm text-muted">Login memakai nama dan kata sandi akun utama. Tidak ada pendaftaran publik; akun baru hanya dibuat lewat migration dari <code class="rounded bg-canvas px-1">.env</code>.</p>
     </div>
 </div>
 {% endblock %}
