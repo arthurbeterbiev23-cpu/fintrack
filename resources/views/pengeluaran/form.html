@@ -10,11 +10,15 @@
     <a href="{{ route("pengeluaran::index") }}" class="text-sm text-muted hover:text-ink">← Kembali</a>
     <h2 class="mt-2 text-lg font-semibold tracking-tight">{{ "Ubah pengeluaran" if t else "Tambah pengeluaran" }}</h2>
 
-    {% if errors %}
-        <div class="alert-danger mt-4">
-            {% for field, messages in errors|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}
-        </div>
-    {% endif %}
+    {% if form_errors %}
+<div class="alert-danger mt-4">
+    {% for form, isi in form_errors|items %}{% for field, messages in isi|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}{% endfor %}
+</div>
+{% elif errors %}
+<div class="alert-danger mt-4">
+    {% for field, messages in errors|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}
+</div>
+{% endif %}
 
     <div class="card-pad mt-4"
          x-data='{
@@ -38,7 +42,7 @@
             <div>
                 <label class="label" for="name">Nama pengeluaran</label>
                 <input class="input" id="name" name="name" required maxlength="255" value="{{ old("name", t.name if t else "") }}" placeholder="Contoh: Rokok 1 bungkus">
-                {% if error("name") %}<p class="error">{{ error("name") }}</p>{% endif %}
+                {% if error("name", form="pengeluaran") %}<p class="error">{{ error("name", form="pengeluaran") }}</p>{% endif %}
             </div>
 
             <div class="grid gap-4 sm:grid-cols-2">
@@ -51,7 +55,7 @@
                             <option value="{{ k.id }}" {{ "selected" if (old("category_id", terpilih|string) == k.id|string) }}>{{ k.name }}</option>
                         {% endfor %}
                     </select>
-                    {% if error("category_id") %}<p class="error">{{ error("category_id") }}</p>{% endif %}
+                    {% if error("category_id", form="pengeluaran") %}<p class="error">{{ error("category_id", form="pengeluaran") }}</p>{% endif %}
                 </div>
                 <div>
                     <label class="label" for="source_wallet_id">Dompet sumber</label>
@@ -62,7 +66,7 @@
                             <option value="{{ d.id }}" {{ "selected" if (old("source_wallet_id", terpilih|string) == d.id|string) }}>{{ d.name }}</option>
                         {% endfor %}
                     </select>
-                    {% if error("source_wallet_id") %}<p class="error">{{ error("source_wallet_id") }}</p>{% endif %}
+                    {% if error("source_wallet_id", form="pengeluaran") %}<p class="error">{{ error("source_wallet_id", form="pengeluaran") }}</p>{% endif %}
                 </div>
             </div>
 
@@ -85,12 +89,12 @@
                 <div>
                     <label class="label" for="amount">Nominal (Rp)</label>
                     <input class="input" id="amount" name="amount" type="number" min="1" step="1" required :value="total" @input="nominal = Number($event.target.value)" :readonly="rokok">
-                    {% if error("amount") %}<p class="error">{{ error("amount") }}</p>{% endif %}
+                    {% if error("amount", form="pengeluaran") %}<p class="error">{{ error("amount", form="pengeluaran") }}</p>{% endif %}
                 </div>
                 <div>
                     <label class="label" for="transaction_date">Tanggal</label>
                     <input class="input" id="transaction_date" name="transaction_date" type="date" required value="{{ old("transaction_date", t.transaction_date if t else hari_ini) }}">
-                    {% if error("transaction_date") %}<p class="error">{{ error("transaction_date") }}</p>{% endif %}
+                    {% if error("transaction_date", form="pengeluaran") %}<p class="error">{{ error("transaction_date", form="pengeluaran") }}</p>{% endif %}
                 </div>
             </div>
 
@@ -118,7 +122,7 @@
             <div>
                 <label class="label" for="note">Catatan (opsional)</label>
                 <textarea class="input" id="note" name="note" rows="3" maxlength="500">{{ old("note", catatan_lama) }}</textarea>
-                {% if error("note") %}<p class="error">{{ error("note") }}</p>{% endif %}
+                {% if error("note", form="pengeluaran") %}<p class="error">{{ error("note", form="pengeluaran") }}</p>{% endif %}
             </div>
 
             <div class="flex justify-end gap-2 pt-2">

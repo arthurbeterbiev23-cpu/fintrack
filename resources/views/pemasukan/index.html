@@ -12,12 +12,12 @@
     </div>
     <div class="flex flex-wrap items-center gap-2">
         <form method="GET" action="{{ route("pemasukan::index") }}">
-            <select name="bulan" class="input h-9 w-32 py-1.5" onchange="this.form.submit()">
+            <select name="bulan" class="input h-9 w-32 py-1.5" @change="$el.form.submit()">
                 {% for b in range(1, 13) %}
                     <option value="{{ b }}" {{ "selected" if b == bulan }}>{{ b }}</option>
                 {% endfor %}
             </select>
-            <select name="tahun" class="input h-9 w-24 py-1.5" onchange="this.form.submit()">
+            <select name="tahun" class="input h-9 w-24 py-1.5" @change="$el.form.submit()">
                 {% for t in range(tahun - 2, tahun + 2) %}<option value="{{ t }}" {{ "selected" if t == tahun }}>{{ t }}</option>{% endfor %}
             </select>
         </form>
@@ -51,7 +51,7 @@
                     <td class="td">
                         <div class="flex justify-end gap-2">
                             <a class="btn btn-secondary btn-sm" href="{{ route("pemasukan::edit", t.id) }}">Ubah</a>
-                            <form method="POST" action="{{ route("pemasukan::destroy", t.id) }}" onsubmit="return confirm('Hapus pemasukan ini?');">
+                            <form method="POST" action="{{ route("pemasukan::destroy", t.id) }}" @submit="if (!confirm('Hapus pemasukan ini?')) $event.preventDefault()">
                                 {{ csrf_field() }}
                                 <input type="hidden" name="_method" value="DELETE">
                                 <button type="submit" class="btn btn-danger btn-sm">Hapus</button>

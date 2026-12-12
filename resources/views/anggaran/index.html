@@ -11,19 +11,23 @@
         <p class="mt-1 text-sm text-muted">Anggaran adalah rencana bulanan. Sisa anggaran tidak dibawa ke bulan berikutnya.</p>
     </div>
     <form method="GET" action="{{ route("anggaran::index") }}">
-        <select name="bulan" class="input h-9 w-32 py-1.5" onchange="this.form.submit()">
+        <select name="bulan" class="input h-9 w-32 py-1.5" @change="$el.form.submit()">
             {% for b in range(1, 13) %}<option value="{{ b }}" {{ "selected" if b == bulan }}>{{ b }}</option>{% endfor %}
         </select>
-        <select name="tahun" class="input h-9 w-24 py-1.5" onchange="this.form.submit()">
+        <select name="tahun" class="input h-9 w-24 py-1.5" @change="$el.form.submit()">
             {% for t in range(tahun - 2, tahun + 2) %}<option value="{{ t }}" {{ "selected" if t == tahun }}>{{ t }}</option>{% endfor %}
         </select>
     </form>
 </div>
 
-{% if errors %}
-    <div class="alert-danger mt-4">
-        {% for field, messages in errors|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}
-    </div>
+{% if form_errors %}
+<div class="alert-danger mt-4">
+    {% for form, isi in form_errors|items %}{% for field, messages in isi|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}{% endfor %}
+</div>
+{% elif errors %}
+<div class="alert-danger mt-4">
+    {% for field, messages in errors|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}
+</div>
 {% endif %}
 
 {% for b in anggaran %}
@@ -87,7 +91,7 @@
                         <p class="text-sm">{{ k.name }}</p>
                         <p class="text-xs text-muted">{{ k.budget_group if k.budget_group else "Tanpa kelompok" }}</p>
                     </div>
-                    <form method="POST" action="{{ route("anggaran::arsip_kategori", k.id) }}" onsubmit="return confirm('Arsipkan kategori ini? Riwayat transaksi tetap tersimpan.');">
+                    <form method="POST" action="{{ route("anggaran::arsip_kategori", k.id) }}" @submit="if (!confirm('Arsipkan kategori ini? Riwayat transaksi tetap tersimpan.')) $event.preventDefault()">
                         {{ csrf_field() }}
                         <button class="btn btn-secondary btn-sm" type="submit">Arsipkan</button>
                     </form>

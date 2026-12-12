@@ -13,12 +13,12 @@
     </div>
     <div class="flex flex-wrap items-center gap-2">
         <form method="GET" action="{{ route("dashboard::index") }}" class="flex items-center gap-2">
-            <select name="bulan" class="input h-9 w-32 py-1.5" onchange="this.form.submit()">
+            <select name="bulan" class="input h-9 w-32 py-1.5" @change="$el.form.submit()">
                 {% for b in range(1, 13) %}
                     <option value="{{ b }}" {{ "selected" if b == bulan }}>{{ ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"][b - 1] }}</option>
                 {% endfor %}
             </select>
-            <select name="tahun" class="input h-9 w-24 py-1.5" onchange="this.form.submit()">
+            <select name="tahun" class="input h-9 w-24 py-1.5" @change="$el.form.submit()">
                 {% for t in range(tahun - 2, tahun + 2) %}
                     <option value="{{ t }}" {{ "selected" if t == tahun }}>{{ t }}</option>
                 {% endfor %}

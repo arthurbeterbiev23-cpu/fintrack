@@ -33,19 +33,24 @@ Jika `laravel --version` menampilkan hal lain, ada installer lain (Herd/Composer
 ## Instalasi dari nol
 
 1. Siapkan database PostgreSQL. Pilih salah satu:
-   - **Supabase:** buka tombol **Connect** di dashboard, pilih **Session pooler** (port 5432), salin connection string, lalu pastikan ada `?sslmode=require`.
-   - **Lokal:** jalankan PostgreSQL 17 dan buat database `fintrack`.
+   - **Supabase (produksi):** buka tombol **Connect** di dashboard, pilih **Session pooler** (port 5432), salin connection string, lalu pastikan ada `?sslmode=require`. Simpan string itu di `.env.production` (berkas ini di-ignore git).
+   - **Lokal (pengembangan):** proyek ini sudah menyiapkan PostgreSQL portabel di port `55432`. Nyalakan dengan `./scripts/pg-lokal.sh start`, lalu buat database `fintrack` sekali saja:
+     ```sh
+     ./scripts/pg-lokal.sh start
+     "C:/Users/Administrator/pgsql-portable/pgsql/bin/createdb.exe" -h 127.0.0.1 -p 55432 -U postgres fintrack
+     ```
 2. Masuk ke folder proyek, lalu salin konfigurasi:
 
    ```sh
    cp .env.example .env
    ```
 
-   Isi `DATABASE_URL` sesuai database. Contoh lokal:
+   Isi `DATABASE_URL` sesuai database. Contoh lokal (dipakai sehari-hari, tanpa latensi jaringan):
 
    ```env
    DB_CONNECTION=postgres
-   DATABASE_URL=postgres://postgres@127.0.0.1:5432/fintrack
+   DATABASE_URL=postgresql://postgres@127.0.0.1:55432/fintrack
+   SESSION_DRIVER=file
    ```
 
    Contoh Supabase (ganti `<project-ref>`, `<password>`, dan host pooler dari dashboard):

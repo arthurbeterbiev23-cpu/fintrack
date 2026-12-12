@@ -74,6 +74,26 @@ async fn login_kata_sandi_salah_ditolak(app: Application) -> laravel::Result<()>
 }
 
 #[laravel::test]
+async fn login_gagal_menampilkan_pesan_di_halaman_login(app: Application) -> laravel::Result<()> {
+    let _user = create!(User::factory() {
+        name: "Albani",
+        email: "albani@test.local",
+        password: "Albani010825#",
+    })
+    .await?;
+
+    app.post("/login")
+        .form([("name", "Albani"), ("password", "salah-total")])
+        .from("/login")
+        .follow_redirects()
+        .await
+        .assert_ok()
+        .assert_see("Nama atau kata sandi salah.");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn login_nama_tidak_dikenal_ditolak(app: Application) -> laravel::Result<()> {
     app.post("/login")
         .form([("name", "Tidak Ada"), ("password", "apa-saja")])

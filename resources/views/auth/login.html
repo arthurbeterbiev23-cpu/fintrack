@@ -6,7 +6,11 @@
 <h1 class="text-xl font-semibold tracking-tight">Masuk ke FinTrack</h1>
 <p class="mt-1 text-sm text-muted">Gunakan nama dan kata sandi akunmu. Setiap percobaan login dicatat di log audit.</p>
 
-{% if errors %}
+{% if form_errors %}
+<div class="alert-danger mt-4">
+    {% for form, isi in form_errors|items %}{% for field, messages in isi|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}{% endfor %}
+</div>
+{% elif errors %}
 <div class="alert-danger mt-4">
     {% for field, messages in errors|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}
 </div>

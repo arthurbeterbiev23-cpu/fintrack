@@ -85,7 +85,7 @@
                     <td class="td">
                         <div class="flex justify-end gap-2">
                             <a class="btn btn-secondary btn-sm" href="{{ route("pengeluaran::edit", t.id) }}">Ubah</a>
-                            <form method="POST" action="{{ route("pengeluaran::destroy", t.id) }}" onsubmit="return confirm('Hapus pengeluaran ini?');">
+                            <form method="POST" action="{{ route("pengeluaran::destroy", t.id) }}" @submit="if (!confirm('Hapus pengeluaran ini?')) $event.preventDefault()">
                                 {{ csrf_field() }}
                                 <input type="hidden" name="_method" value="DELETE">
                                 <button type="submit" class="btn btn-danger btn-sm">Hapus</button>

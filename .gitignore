@@ -29,6 +29,9 @@ deploy/.env.*
 *.log
 *.bak
 
+# Sesi file driver (SESSION_DRIVER=file) dan cache lokal
+/storage/framework/
+
 # File OS dan editor
 Thumbs.db
 desktop.ini

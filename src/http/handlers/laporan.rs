@@ -3,9 +3,7 @@ use laravel::time::civil::Date;
 use laravel::view::View;
 use serde::Serialize;
 
-use crate::models::{
-    InvestmentTransaction, SavingsKind, SavingsTransaction, Transaction, TransactionKind, User,
-};
+use crate::models::{Budget, Transaction, TransactionKind, User};
 use crate::services::{buku, format, waktu};
 
 #[laravel::query]
@@ -97,57 +95,65 @@ pub async fn index(
     Query(filter): Query<Filter>,
 ) -> laravel::Result<View> {
     let periode = periode(&filter);
-    let transaksi = transaksi_periode(user.id, &periode).await?;
 
-    let total_masuk: i64 = transaksi
-        .iter()
-        .filter(|t| t.kind == TransactionKind::Income)
-        .map(|t| t.amount)
-        .sum();
-    let total_keluar: i64 = transaksi
-        .iter()
-        .filter(|t| t.kind == TransactionKind::Expense)
-        .map(|t| t.amount)
-        .sum();
+    let (tahun_akhir, bulan_akhir) = (
+        i32::from(periode.akhir.year()),
+        i32::from(periode.akhir.month()),
+    );
+    let (tahun_awal, bulan_awal) = (
+        i32::from(periode.awal.year()),
+        i32::from(periode.awal.month()),
+    );
+    let total_bulan = (tahun_akhir - tahun_awal) * 12 + (bulan_akhir - bulan_awal) + 1;
 
-    let mut per_kategori: Vec<(String, i64)> = Vec::new();
-    for t in &transaksi {
-        if t.kind != TransactionKind::Expense {
-            continue;
-        }
-        let nama = t
-            .category
-            .as_ref()
-            .map(|k| k.name.clone())
-            .unwrap_or_else(|| "Tanpa kategori".to_owned());
+    // Satu snapshot transaksi, anggaran bulan terakhir, dan semua seri grafik
+    // dijalankan bersamaan; grafik memakai GROUP BY, bukan loop per bulan.
+    let (transaksi, budgets, seri_rows) = tokio::join!(
+        buku::snapshot_transaksi(user.id, periode.awal, periode.akhir),
+        Budget::query()
+            .filter(
+                Budget::user_id.eq(user.id)
+                    & Budget::year.eq(tahun_akhir)
+                    & Budget::month.eq(bulan_akhir),
+            )
+            .order_by(Budget::id)
+            .get(),
+        buku::seri_waktu(user.id, periode.awal, periode.akhir),
+    );
 
-        if let Some(baris) = per_kategori.iter_mut().find(|(n, _)| *n == nama) {
-            baris.1 += t.amount;
-        } else {
-            per_kategori.push((nama, t.amount));
-        }
-    }
-    per_kategori.sort_by(|a, b| b.1.cmp(&a.1));
+    let transaksi = transaksi?;
+    let budgets = budgets?;
+    let seri_rows = seri_rows?;
 
-    // Seri bulanan sepanjang periode (maksimal 24 bulan agar grafik tetap terbaca).
+    let ringkasan = buku::ringkasan_rentang(&transaksi);
+    let total_masuk = ringkasan.total_masuk;
+    let total_keluar = ringkasan.total_keluar;
+    let per_kategori = buku::per_kategori_rentang(&transaksi);
+
     let mut seri = SeriBulanan {
         label: Vec::new(),
         masuk: Vec::new(),
         keluar: Vec::new(),
     };
 
-    let (tahun_awal, bulan_awal) = (i32::from(periode.awal.year()), i32::from(periode.awal.month()));
-    let (tahun_akhir, bulan_akhir) = (i32::from(periode.akhir.year()), i32::from(periode.akhir.month()));
-    let total_bulan = (tahun_akhir - tahun_awal) * 12 + (bulan_akhir - bulan_awal) + 1;
-
     if total_bulan <= 24 {
+        let peta: std::collections::HashMap<(i32, i32), (i64, i64)> = seri_rows
+            .iter()
+            .filter(|b| b.seri == "arus")
+            .map(|b| {
+                (
+                    (i32::from(b.bulan.year()), i32::from(b.bulan.month())),
+                    (b.nilai1, b.nilai2),
+                )
+            })
+            .collect();
+
         for i in 0..total_bulan {
             let (t, b) = buku::bulan_mundur(tahun_akhir, bulan_akhir, total_bulan - 1 - i);
-            let trx = buku::transaksi_bulan(user.id, t, b).await?;
-            let r = buku::ringkasan(&trx);
+            let (masuk, keluar) = *peta.get(&(t, b)).unwrap_or(&(0, 0));
             seri.label.push(format!("{} {}", waktu::label_bulan(b), t));
-            seri.masuk.push(r.total_masuk);
-            seri.keluar.push(r.total_keluar);
+            seri.masuk.push(masuk);
+            seri.keluar.push(keluar);
         }
     } else {
         seri.label.push(waktu::tanggal_singkat(periode.awal));
@@ -175,53 +181,15 @@ pub async fn index(
         nilai: per_kategori.iter().map(|(_, nilai)| *nilai).collect(),
     };
 
-    let anggaran = buku::anggaran_bulan(user.id, tahun_akhir, bulan_akhir).await?;
+    let daftar_anggaran: Vec<(String, i64)> = budgets
+        .into_iter()
+        .map(|b| (b.budget_group, b.amount))
+        .collect();
+    let anggaran = buku::anggaran_dari(&transaksi, &daftar_anggaran, tahun_akhir, bulan_akhir);
 
-    // Perkembangan tabungan (kumulatif) dan modal investasi, 6 bulan terakhir.
-    let mut tabungan_seri = Kurva {
-        label: Vec::new(),
-        nilai: Vec::new(),
-    };
-    let mut investasi_seri = Kurva {
-        label: Vec::new(),
-        nilai: Vec::new(),
-    };
-
-    for mundur in (0..6).rev() {
-        let (t, b) = buku::bulan_mundur(tahun_akhir, bulan_akhir, mundur);
-        let akhir = waktu::akhir_bulan(t, b);
-
-        let masuk: Option<i64> = SavingsTransaction::query()
-            .filter(
-                SavingsTransaction::user_id.eq(user.id)
-                    & SavingsTransaction::kind.eq(SavingsKind::Deposit)
-                    & SavingsTransaction::transaction_date.le(akhir),
-            )
-            .sum(SavingsTransaction::amount)
-            .await?;
-        let keluar: Option<i64> = SavingsTransaction::query()
-            .filter(
-                SavingsTransaction::user_id.eq(user.id)
-                    & SavingsTransaction::kind.eq(SavingsKind::Withdrawal)
-                    & SavingsTransaction::transaction_date.le(akhir),
-            )
-            .sum(SavingsTransaction::amount)
-            .await?;
-
-        let modal: Option<i64> = InvestmentTransaction::query()
-            .filter(
-                InvestmentTransaction::user_id.eq(user.id)
-                    & InvestmentTransaction::purchase_date.le(akhir),
-            )
-            .sum(InvestmentTransaction::amount)
-            .await?;
-
-        tabungan_seri.label.push(format!("{} {}", waktu::label_bulan(b), t));
-        tabungan_seri.nilai.push(masuk.unwrap_or(0) - keluar.unwrap_or(0));
-
-        investasi_seri.label.push(format!("{} {}", waktu::label_bulan(b), t));
-        investasi_seri.nilai.push(modal.unwrap_or(0));
-    }
+    // Tabungan dan modal investasi kumulatif, enam bulan terakhir.
+    let tabungan_seri = seri_kumulatif(&seri_rows, "tabungan", tahun_akhir, bulan_akhir, true);
+    let investasi_seri = seri_kumulatif(&seri_rows, "investasi", tahun_akhir, bulan_akhir, false);
 
     Ok(view(
         "laporan.index",
@@ -247,6 +215,48 @@ pub async fn index(
             investasi_seri,
         },
     ))
+}
+
+/// Nilai kumulatif satu seri pada enam bulan terakhir. `kurangi` menentukan
+/// apakah nilai1 dikurangi nilai2 (tabungan) atau hanya nilai1 (investasi).
+fn seri_kumulatif(
+    rows: &[buku::BarisSeri],
+    nama: &str,
+    tahun: i32,
+    bulan: i32,
+    kurangi: bool,
+) -> Kurva {
+    let mut kumulatif = 0;
+    let mut per_bulan: Vec<((i32, i32), i64)> = Vec::new();
+
+    for b in rows.iter().filter(|b| b.seri == nama) {
+        kumulatif += if kurangi {
+            b.nilai1 - b.nilai2
+        } else {
+            b.nilai1
+        };
+        per_bulan.push(((i32::from(b.bulan.year()), i32::from(b.bulan.month())), kumulatif));
+    }
+
+    let mut kurva = Kurva {
+        label: Vec::new(),
+        nilai: Vec::new(),
+    };
+
+    for mundur in (0..6).rev() {
+        let (t, b) = buku::bulan_mundur(tahun, bulan, mundur);
+        let nilai = per_bulan
+            .iter()
+            .rev()
+            .find(|(bulan_data, _)| *bulan_data <= (t, b))
+            .map(|(_, nilai)| *nilai)
+            .unwrap_or(0);
+
+        kurva.label.push(format!("{} {}", waktu::label_bulan(b), t));
+        kurva.nilai.push(nilai);
+    }
+
+    kurva
 }
 
 #[derive(Serialize)]

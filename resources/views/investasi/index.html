@@ -22,8 +22,14 @@
 <div class="alert-success mt-4">Dana darurat sudah tercapai. Tahap 2 disarankan: Rp25.000 per bulan ke RDPU dan Rp25.000 per bulan ke tambahan tabungan. Keputusan tetap di tanganmu.</div>
 {% endif %}
 
-{% if errors %}
-    <div class="alert-danger mt-4">{% for field, messages in errors|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}</div>
+{% if form_errors %}
+<div class="alert-danger mt-4">
+    {% for form, isi in form_errors|items %}{% for field, messages in isi|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}{% endfor %}
+</div>
+{% elif errors %}
+<div class="alert-danger mt-4">
+    {% for field, messages in errors|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}
+</div>
 {% endif %}
 
 <div class="mt-4 grid gap-3 sm:grid-cols-3">

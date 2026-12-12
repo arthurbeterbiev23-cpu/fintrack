@@ -8,9 +8,15 @@
     <h2 class="text-lg font-semibold tracking-tight">Pengaturan</h2>
     <p class="mt-1 text-sm text-muted">Tanggal uang saku dipakai untuk pengingat. Harga rokok default dipakai saat mencatat rokok.</p>
 
-    {% if errors %}
-        <div class="alert-danger mt-4">{% for field, messages in errors|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}</div>
-    {% endif %}
+    {% if form_errors %}
+<div class="alert-danger mt-4">
+    {% for form, isi in form_errors|items %}{% for field, messages in isi|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}{% endfor %}
+</div>
+{% elif errors %}
+<div class="alert-danger mt-4">
+    {% for field, messages in errors|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}
+</div>
+{% endif %}
 
     <form method="POST" action="{{ route("pengaturan::update") }}" class="card-pad mt-4 space-y-4">
         {{ csrf_field() }}

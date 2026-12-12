@@ -1,13 +1,12 @@
 use laravel::db;
 use laravel::model::create;
 use laravel::prelude::*;
-use laravel::pagination::Paginator;
 use laravel::time::civil::Date;
 use laravel::view::View;
 
 use crate::http::handlers::dukungan;
 use crate::models::{
-    Category, CategoryKind, GroupEvent, Transaction, TransactionKind, User, WalletKind,
+    Category, CategoryKind, GroupEvent, Transaction, TransactionKind, User, UserSetting, WalletKind,
 };
 use crate::services::{buku, kegiatan, waktu};
 
@@ -72,30 +71,35 @@ pub async fn index(
         query = query.filter(Transaction::category_id.eq(kategori));
     }
 
-    let transaksi: Paginator<Transaction> = query
-        .with((
-            Transaction::category,
-            Transaction::source_wallet,
-            Transaction::group_event,
-        ))
-        .order_by(Transaction::transaction_date.desc())
-        .order_by(Transaction::id.desc())
-        .paginate(20)
-        .await?;
+    // Paginasi, daftar kategori, rata-rata jajan, dan grafik rokok berjalan bersamaan.
+    let (transaksi, kategori, per_kategori, rokok) = tokio::join!(
+        query
+            .with((
+                Transaction::category,
+                Transaction::source_wallet,
+                Transaction::group_event,
+            ))
+            .order_by(Transaction::transaction_date.desc())
+            .order_by(Transaction::id.desc())
+            .paginate(20),
+        dukungan::semua_kategori(user.id, CategoryKind::Expense),
+        buku::pengeluaran_per_kategori(user.id, tahun, bulan),
+        buku::rokok_per_bulan(user.id, 6),
+    );
 
-    let kategori = dukungan::semua_kategori(user.id, CategoryKind::Expense).await?;
+    let transaksi = transaksi?;
+    let kategori = kategori?;
+    let per_kategori = per_kategori?;
+    let rokok = rokok?;
 
     // Rata-rata jajan per hari bulan ini dibanding target Rp10.000.
-    let jajan = buku::pengeluaran_per_kategori(user.id, tahun, bulan)
-        .await?
+    let jajan = per_kategori
         .into_iter()
         .find(|(nama, _)| nama == "Jajan")
         .map(|(_, nilai)| nilai)
         .unwrap_or(0);
     let hari_berjalan = i64::from(waktu::hari_ini().day()).max(1);
     let rata_jajan = jajan / hari_berjalan;
-
-    let rokok = buku::rokok_per_bulan(user.id, 6).await?;
 
     Ok(view(
         "pengeluaran.index",
@@ -124,10 +128,7 @@ pub async fn create(
     let kategori = dukungan::semua_kategori(user.id, CategoryKind::Expense).await?;
     let events = kegiatan::daftar(user.id).await?;
 
-    let pengaturan = crate::models::UserSetting::query()
-        .filter(crate::models::UserSetting::user_id.eq(user.id))
-        .first()
-        .await?;
+    let pengaturan = harga_rokok_default(user.id).await?;
 
     Ok(view(
         "pengeluaran.form",
@@ -138,7 +139,7 @@ pub async fn create(
             kategori,
             events,
             hari_ini => dukungan::hari_ini(),
-            harga_rokok => pengaturan.map(|p| p.default_cigarette_price).unwrap_or(36_000),
+            harga_rokok => pengaturan,
             transaksi => Option::<Transaction>::None,
             event_terpilih => filter.kategori,
             bulan => filter.bulan.unwrap_or_else(waktu::bulan_ini),
@@ -283,7 +284,7 @@ pub async fn edit(
             kategori,
             events,
             hari_ini => transaksi.transaction_date,
-            harga_rokok => 36_000_i64,
+            harga_rokok => harga_rokok_default(user.id).await?,
             transaksi => Some(transaksi),
             event_terpilih => Option::<u64>::None,
             bulan => waktu::bulan_ini(),
@@ -360,6 +361,18 @@ pub async fn destroy(
     .await?;
 
     Ok(redirect!(index).with("status", "Pengeluaran dihapus."))
+}
+
+/// Harga rokok default dari pengaturan pengguna, jatuh ke Rp36.000 bila belum ada.
+async fn harga_rokok_default(user_id: u64) -> laravel::Result<i64> {
+    let pengaturan = UserSetting::query()
+        .filter(UserSetting::user_id.eq(user_id))
+        .first()
+        .await?;
+
+    Ok(pengaturan
+        .map(|p| p.default_cigarette_price)
+        .unwrap_or(36_000))
 }
 
 /// Pilihan kategori untuk halaman lain (dipakai form kegiatan).

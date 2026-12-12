@@ -16,8 +16,14 @@
     </div>
 </div>
 
-{% if errors %}
-    <div class="alert-danger mt-4">{% for field, messages in errors|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}</div>
+{% if form_errors %}
+<div class="alert-danger mt-4">
+    {% for form, isi in form_errors|items %}{% for field, messages in isi|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}{% endfor %}
+</div>
+{% elif errors %}
+<div class="alert-danger mt-4">
+    {% for field, messages in errors|items %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endfor %}
+</div>
 {% endif %}
 
 <div class="mt-5 grid gap-4 lg:grid-cols-3">
@@ -121,7 +127,7 @@
                                 <div><label class="label text-xs">Tanggal</label><input class="input h-8 w-36 py-1" name="transaction_date" type="date" value="{{ r.transaction_date }}" required></div>
                                 <button class="btn btn-secondary btn-sm" type="submit">Simpan</button>
                             </form>
-                            <form method="POST" action="{{ route("tabungan::destroy_setoran", r.id) }}" class="mt-2" onsubmit="return confirm('Hapus catatan ini beserta transfernya?');">
+                            <form method="POST" action="{{ route("tabungan::destroy_setoran", r.id) }}" class="mt-2" @submit="if (!confirm('Hapus catatan ini beserta transfernya?')) $event.preventDefault()">
                                 {{ csrf_field() }}
                                 <input type="hidden" name="_method" value="DELETE">
                                 <button class="btn btn-danger btn-sm" type="submit">Hapus</button>

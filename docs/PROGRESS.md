@@ -111,3 +111,26 @@ Laporan `docs/SECURITY-AUDIT-2026-12-11.md` (8 temuan) ditindaklanjuti; status p
 - Migration `2026_12_11_000000_policy_tolak_akses_publik` menambahkan policy `tolak_akses_publik` (`USING (false)`) ke semua tabel `public`. Sudah dijalankan di Supabase: 24 tabel RLS, 24 policy. Pemilik tabel (`postgres`) tetap melewati RLS, jadi aplikasi tidak berubah.
 - Teks usang diperbaiki: pengaturan (MySQL/phpMyAdmin/Google OAuth → PostgreSQL/Supabase, login nama + kata sandi), sidebar, halaman audit (TRIGGER PostgreSQL, status login hanya sukses/gagal, kolom Nama), dan teks batas login (10/menit per IP + 20/jam per nama akun).
 - `cargo test` lulus 38 test (2 test baru: RBAC memakai tabel izin, halaman pengaturan menyebut PostgreSQL); `cargo check --all-targets`, `cargo build`, dan `npm run build` bersih.
+
+## 2026-12-11 — Optimasi performa halaman (query + database lokal)
+
+Pengukuran awal (Supabase Session Pooler Sydney, ~200 ms per round-trip): dashboard 6,9 s / 38 query, laporan 6,1 s / 34 query, pengeluaran 4,6 s / 21 query, pengaturan 0,9 s / 4 query.
+
+- Pengembangan lokal kini memakai PostgreSQL portabel `127.0.0.1:55432` (database `fintrack`, lihat README); URL Supabase disimpan di `.env.production` (di-ignore git). `SESSION_DRIVER=file` menghapus 2 query sesi per request.
+- `buku::snapshot_transaksi`: satu query `LEFT JOIN` ke kategori + dua dompet untuk seluruh rentang grafik, lalu semua metrik (ringkasan, anggaran, per kategori, dana kelompok, seri 6 bulan) dihitung di memori.
+- `buku::saldo_dompet`/`saldo_kind` memakai `SUM(CASE ...)` di SQL, bukan memuat seluruh riwayat transaksi.
+- `buku::rokok_per_bulan`, `progres_tabungan`, dan `uang_saku_belum_dicatat` memakai satu query agregasi/EXISTS.
+- `laporan::index` memakai satu query `date_trunc('month')` + `UNION ALL` (transaksi, tabungan, investasi) dan menghitung kumulatif di Rust; tidak ada lagi loop 6–24 bulan.
+- Query independen di dashboard, laporan, dan pengeluaran dijalankan dengan `tokio::join!`.
+- Hasil terukur (database lokal, `cargo build` debug): dashboard 41–57 ms / 8 query, laporan 29–45 ms / 4 query, pengeluaran 22–29 ms / 5 query. `cargo test` lulus 42 test (4 unit test baru untuk agregasi di memori).
+- Data Supabase disalin ke database lokal `fintrack` dengan `pg_dump --schema=public` (24 tabel, 1 user, 4 dompet, 10 kategori, 4 transaksi, 1 kegiatan, 14 audit log, 93 login log; jumlah baris identik dengan Supabase). Untuk libpq/psql, password harus di-`unquote` dulu (`%25` → `%`); dump berisi `CREATE SCHEMA public` dibuang karena schema itu sudah ada. Database kosong sebelumnya dipertahankan dengan nama `fintrack_kosong`.
+
+## 2026-12-11 — Tes UI Playwright dan perbaikan bug
+
+Laporan lengkap: `docs/UI-TEST-2026-12-11.md`. Tes dijalankan pada salinan database `fintrack_ui_test`, bukan data asli.
+
+- Bug 1: pesan validasi semua form bernama tidak pernah tampil (framework menyimpan di `form_errors.<form>`, template membaca `errors`). 7 template diperbaiki; `error()` inline memakai `form="..."`. Ditambah test regresi login gagal.
+- Bug 2: filter bulan/tahun di dashboard, pemasukan, dan anggaran tidak berfungsi karena CSP memblokir `onchange` inline. Diganti `@change="$el.form.submit()"`.
+- Bug 3: konfirmasi hapus/arsip tidak muncul (CSP memblokir `onsubmit` inline). Diganti `@submit` Alpine + `preventDefault`.
+- Bug 4: form edit pengeluaran rokok selalu memakai Rp36.000, bukan `user_settings.default_cigarette_price`. Kini memakai helper `harga_rokok_default`.
+- Hasil akhir: 41/41 cek alur utama lulus (0 console/page error); putaran CRUD 14 cek, 12 lulus dan 2 gagal karena ekspektasi tes yang salah tulis (angka Rp401.000 dan judul "Des 2026"), bukan bug aplikasi. `cargo test` lulus 43 test, `cargo check --all-targets` bersih.
