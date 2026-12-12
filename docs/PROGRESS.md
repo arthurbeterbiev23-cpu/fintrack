@@ -65,7 +65,8 @@ Selesai. `manifest.webmanifest`, service worker (`/sw.js`), halaman `offline.htm
 - Password akun utama bisa diganti dengan `laravel akun:password Albani --password '...'`.
 - Akun lama `budi@example.com` berperan user dan sengaja tidak bisa login.
 - Edit pengeluaran yang tertaut kegiatan ditolak dengan pesan; hapus lalu catat ulang.
-- Kode login Google (`src/http/handlers/social.rs`) dan `resources/views/auth/register.html` tidak dirutekan (kode mati) dan menunggu izin untuk dihapus.
+- Kode login Google (`src/http/handlers/social.rs`) dan `resources/views/auth/register.html` sudah dihapus; route `/auth/google/*` dan `/register` tetap tidak ada (dijaga test).
+- Kolom `provider`/`provider_id` di tabel `users` dibiarkan karena migration bersifat maju saja; nilainya tidak dipakai login.
 - Folder starter React/Inertia sudah dihapus; frontend hanya `resources/js/app.js` + `resources/css/app.css`, dengan Alpine, Chart.js, dan font lokal.
 - Database kini PostgreSQL (Supabase). 21 trigger audit sudah ditulis ulang ke PL/pgSQL; MySQL service lama tidak dipakai lagi.
 - Deploy online belum dijalankan ke VPS/domain; artefak Docker + Caddy + systemd sudah disiapkan di `deploy/`.

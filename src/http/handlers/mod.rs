@@ -9,6 +9,5 @@ pub mod laporan;
 pub mod pemasukan;
 pub mod pengaturan;
 pub mod pengeluaran;
-pub mod social;
 pub mod tabungan;
 pub mod welcome;

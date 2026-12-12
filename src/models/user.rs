@@ -17,7 +17,7 @@ pub struct User {
     pub password: Option<PasswordHash>,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
-    /// Akun hanya dibuat lewat Google, jadi kolom ini selalu terisi "google".
+    /// Kolom bawaan kerangka untuk login sosial; aplikasi ini hanya memakai login nama + kata sandi.
     pub provider: Option<Provider>,
     pub provider_id: Option<String>,
     pub last_login_at: Option<Timestamp>,
