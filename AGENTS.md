@@ -22,6 +22,7 @@ Aturan kerja yang berlaku di semua fase:
 - Jangan menambah crate atau paket npm yang tidak diperlukan, dan jelaskan alasan setiap tambahan.
 - Jangan memakai fitur framework di luar kebutuhan (mail, broadcasting, workflows, social login, dan sejenisnya).
 - Jangan menganggap sebuah fase selesai sebelum semua file yang dibutuhkan tersedia dan saling terhubung (route, handler, model, migration, view).
+- **Setiap ada perubahan projek, commit lalu push ke GitHub** (`arthurbeterbiev23-cpu/fintrack`, branch `main` dan branch kerja). Pastikan tidak ada file rahasia yang ikut ter-commit.
 
 ## A2. Teknologi
 
