@@ -1,10 +1,10 @@
 // Service worker FinTrack: hanya cache aset statis dan halaman offline.
 // Halaman yang butuh login tidak pernah disimpan agar data tidak bocor.
-const CACHE = "fintrack-v1";
-const OFFLINE = "/offline.html";
-const PRECACHE = [OFFLINE, "/manifest.webmanifest", "/icons/icon-192.png"];
+const CACHE = 'fintrack-v1';
+const OFFLINE = '/offline.html';
+const PRECACHE = [OFFLINE, '/manifest.webmanifest', '/icons/icon-192.png'];
 
-self.addEventListener("install", (event) => {
+self.addEventListener('install', (event) => {
     event.waitUntil(
         caches
             .open(CACHE)
@@ -13,7 +13,7 @@ self.addEventListener("install", (event) => {
     );
 });
 
-self.addEventListener("activate", (event) => {
+self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches
             .keys()
@@ -22,22 +22,22 @@ self.addEventListener("activate", (event) => {
     );
 });
 
-self.addEventListener("fetch", (event) => {
+self.addEventListener('fetch', (event) => {
     const request = event.request;
 
-    if (request.method !== "GET") return;
+    if (request.method !== 'GET') return;
 
     const url = new URL(request.url);
     if (url.origin !== location.origin) return;
 
     // Navigasi: selalu ke jaringan; kalau offline tampilkan halaman offline.
-    if (request.mode === "navigate") {
+    if (request.mode === 'navigate') {
         event.respondWith(fetch(request).catch(() => caches.match(OFFLINE)));
         return;
     }
 
     // Aset build dan ikon: cache-first dengan pembaruan di latar.
-    if (url.pathname.startsWith("/build/") || url.pathname.startsWith("/icons/")) {
+    if (url.pathname.startsWith('/build/') || url.pathname.startsWith('/icons/')) {
         event.respondWith(
             caches.match(request).then((hit) => {
                 if (hit) return hit;

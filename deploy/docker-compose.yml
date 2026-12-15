@@ -1,67 +1,67 @@
 services:
-  postgres:
-    image: postgres:17
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: fintrack
-      POSTGRES_USER: fintrack
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di deploy/.env}
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U fintrack -d fintrack"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
+    postgres:
+        image: postgres:17
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: fintrack
+            POSTGRES_USER: fintrack
+            POSTGRES_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di deploy/.env}
+        volumes:
+            - postgres-data:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U fintrack -d fintrack']
+            interval: 5s
+            timeout: 5s
+            retries: 20
 
-  app:
-    build:
-      context: ..
-      dockerfile: deploy/Dockerfile
-    restart: unless-stopped
-    env_file: .env
-    environment:
-      DATABASE_URL: postgres://fintrack:${DB_PASSWORD}@postgres:5432/fintrack?sslmode=disable
-    depends_on:
-      postgres:
-        condition: service_healthy
-    expose:
-      - "8000"
-    volumes:
-      - app-storage:/app/storage
+    app:
+        build:
+            context: ..
+            dockerfile: deploy/Dockerfile
+        restart: unless-stopped
+        env_file: .env
+        environment:
+            DATABASE_URL: postgres://fintrack:${DB_PASSWORD}@postgres:5432/fintrack?sslmode=disable
+        depends_on:
+            postgres:
+                condition: service_healthy
+        expose:
+            - '8000'
+        volumes:
+            - app-storage:/app/storage
 
-  queue:
-    build:
-      context: ..
-      dockerfile: deploy/Dockerfile
-    restart: unless-stopped
-    env_file: .env
-    environment:
-      DATABASE_URL: postgres://fintrack:${DB_PASSWORD}@postgres:5432/fintrack?sslmode=disable
-    depends_on:
-      postgres:
-        condition: service_healthy
-    command: ["./fintrack", "queue:work"]
-    volumes:
-      - app-storage:/app/storage
+    queue:
+        build:
+            context: ..
+            dockerfile: deploy/Dockerfile
+        restart: unless-stopped
+        env_file: .env
+        environment:
+            DATABASE_URL: postgres://fintrack:${DB_PASSWORD}@postgres:5432/fintrack?sslmode=disable
+        depends_on:
+            postgres:
+                condition: service_healthy
+        command: ['./fintrack', 'queue:work']
+        volumes:
+            - app-storage:/app/storage
 
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    environment:
-      DOMAIN: ${DOMAIN:?isi DOMAIN di deploy/.env}
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
-    depends_on:
-      - app
+    caddy:
+        image: caddy:2-alpine
+        restart: unless-stopped
+        environment:
+            DOMAIN: ${DOMAIN:?isi DOMAIN di deploy/.env}
+        ports:
+            - '80:80'
+            - '443:443'
+        volumes:
+            - ./Caddyfile:/etc/caddy/Caddyfile:ro
+            - caddy-data:/data
+            - caddy-config:/config
+        depends_on:
+            - app
 
 volumes:
-  postgres-data:
-  app-storage:
-  caddy-data:
-  caddy-config:
+    postgres-data:
+    app-storage:
+    caddy-data:
+    caddy-config:
